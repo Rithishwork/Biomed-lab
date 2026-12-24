@@ -1,171 +1,632 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071525">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BioMed Equipment Lab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-:root{--bg:#071525;--panel:#10283e;--line:#294963;--txt:#eaf5ff;--muted:#a6bbce;--cyan:#43d8e8;--green:#54dfad;--gold:#ffd479}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:15px;background:#0b2033;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
-h1{font-size:21px;margin:0}header p{margin:2px 0;color:var(--muted);font-size:12px}
-nav,.tabs,.row{display:flex;gap:8px;overflow:auto;margin-top:12px}
-button{background:#17364f;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;white-space:nowrap;font:inherit}
-button:focus,input:focus{outline:2px solid var(--cyan);outline-offset:2px}button.active,.primary{background:var(--cyan);color:#062034}
-main{max-width:1180px;margin:auto;padding:14px}.hero,.box,.card{background:linear-gradient(140deg,#12334d,#0d2135);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
-.hero h2{margin:0 0 5px}.muted,small{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.stat{background:var(--panel);padding:12px;border-radius:12px}.stat b{display:block;color:var(--cyan);font-size:22px}
-.layout{display:grid;grid-template-columns:255px 1fr;gap:12px}.sidebar{max-height:78vh;overflow:auto}
-.search,input[type=range]{width:100%}.search{padding:10px;background:#071a2b;color:white;border:1px solid var(--line);border-radius:9px;margin-bottom:9px}
-.eq{display:block;width:100%;text-align:left;margin:5px 0;white-space:normal}.eq.active{border-color:var(--cyan);background:#16435a}.eq span{font-size:20px;margin-right:8px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{border:1px solid #287d83;color:var(--cyan);border-radius:20px;padding:5px 9px;font-size:12px}
-.pane{display:none}.pane.active{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#modelStage{height:330px;width:100%;border:1px solid var(--line);border-radius:12px;background:radial-gradient(#19445f,#061522);overflow:hidden;position:relative}
-#model3d{width:100%;height:100%;display:block;touch-action:none}.model-note{position:absolute;bottom:8px;left:10px;background:#071525cc;padding:5px 8px;border-radius:8px;font-size:12px;color:var(--muted);pointer-events:none}
-.part,.qa{background:#0b2033;border:1px solid var(--line);border-radius:10px;padding:10px;margin:7px 0}
-.part b{color:var(--green)}.part button{width:100%;text-align:left;white-space:normal;background:transparent;border:0;padding:0}
-.flow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.flow span{background:#17364f;border-radius:9px;padding:9px}.flow i{color:var(--cyan)}
-canvas.wave{width:100%;height:180px;background:#061522;border:1px solid var(--line);border-radius:10px}
-.reading{font-size:27px;color:var(--green);font-weight:bold}label{display:block;color:var(--muted);margin:9px 0 4px}
-.quizopt{display:block;width:100%;text-align:left;margin:7px 0;white-space:normal}.correct{background:#14503f;border-color:var(--green)}.wrong{background:#572b34;border-color:#f77}
-.hidden{display:none!important}.footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
-.badge{display:inline-block;background:#153c4b;color:var(--cyan);padding:4px 8px;border-radius:20px;font-size:12px}
-#feedback{min-height:24px}.scorebig{font-size:32px;color:var(--green);font-weight:800}
-@media(max-width:760px){.layout,.grid{grid-template-columns:1fr}.sidebar{max-height:280px}.stats{grid-template-columns:repeat(2,1fr)}header{position:relative}main{padding:10px}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial;background:#0b1020;color:#f4f7ff}
+header{padding:22px;background:#111b32;text-align:center}
+header h1{color:#42d9ff;font-size:25px}
+header p{color:#b9c7dc;margin-top:8px}
+nav{display:flex;gap:8px;padding:12px;overflow:auto;background:#17243d}
+nav button,.btn{border:0;padding:12px 17px;border-radius:9px;background:#243858;color:white;cursor:pointer}
+nav button.active,.btn{background:#00a9cf;color:#061321}
+.container{padding:16px;max-width:1100px;margin:auto}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:15px}
+.panel{background:#131e35;padding:16px;border-radius:14px;margin-bottom:15px}
+input{width:100%;padding:12px;border-radius:8px;border:1px solid #40516e;background:#0c1528;color:white;margin-bottom:12px}
+.equipment{display:block;width:100%;text-align:left;padding:12px;margin:5px 0;border:0;border-radius:8px;background:#202f4d;color:white;cursor:pointer}
+.equipment.active{background:#007f9f}
+#viewer{height:300px;background:#07101f;border-radius:12px;overflow:hidden}
+h2{color:#42d9ff;margin-bottom:12px}
+h3{color:#9eeaff;margin:15px 0 8px}
+p,li{line-height:1.7;color:#d2dced}
+ul{padding-left:22px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}
+.tabs button{padding:10px;border:0;border-radius:8px;background:#243858;color:white;white-space:nowrap}
+.tabs button.active{background:#00a9cf;color:#061321}
+.section{display:none}
+.section.active{display:block}
+.card{padding:12px;background:#1d2c49;border-radius:9px;margin:8px 0}
+canvas{display:block}
+@media(max-width:700px){.layout{grid-template-columns:1fr}#viewer{height:260px}}
 </style>
 </head>
 <body>
-<header><h1>🏥 BioMed Equipment Lab</h1><p>INTERACTIVE BIOMEDICAL LEARNING STUDIO</p>
-<nav><button class="active" data-page="lab">Equipment Lab</button><button data-page="interview">Interview Prep</button><button data-page="quiz">Quiz Arena</button><button data-page="about">About</button></nav></header>
-<main>
-<section id="page-lab">
-<div class="hero"><h2>Explore. Understand. Simulate.</h2><p class="muted">22 equipment modules • 3D with 2D fallback • Live waveforms • English + Tanglish</p></div>
-<div class="stats"><div class="stat"><b id="equipmentCount">22</b><small>Equipment modules</small></div><div class="stat"><b>3D / 2D</b><small>Interactive models</small></div><div class="stat"><b>LIVE</b><small>Wave animations</small></div><div class="stat"><b>EN + TA</b><small>Bilingual learning</small></div></div>
-<div class="layout"><aside class="card sidebar"><input id="search" class="search" placeholder="Search equipment..."><div id="list"></div></aside>
-<section><div class="top"><h2 id="title">ECG Machine</h2><span class="tag" id="category">Monitoring</span></div>
-<div class="tabs"><button class="active" data-tab="overview">Overview</button><button data-tab="model">3D Model</button><button data-tab="components">Components</button><button data-tab="simulation">Simulation</button><button data-tab="flow">Signal Flow</button></div>
-<div id="overview" class="pane active"><div class="grid"><div class="box"><h3>📘 What it does</h3><p id="desc"></p><p class="muted" id="ta"></p></div><div class="box"><h3>⚙️ Working principle</h3><p id="principle"></p><p class="muted" id="pta"></p></div></div><div class="box"><h3>Applications</h3><p id="use"></p></div></div>
-<div id="model" class="pane"><div id="modelStage"><canvas id="model3d"></canvas><div class="model-note" id="modelStatus">Loading interactive model… Drag to rotate • pinch/scroll to zoom</div></div><div class="row"><button id="explode">Explore internal components</button><button id="rotate">Pause rotation</button><button id="resetView">Reset view</button></div><div id="modelParts"></div></div>
-<div id="components" class="pane"><div class="grid"><div class="box"><h3>🔬 Internal components</h3><div id="parts"></div></div><div class="box"><h3>Component explanation</h3><p class="muted" id="detail">Tap a component to learn its function.</p></div></div></div>
-<div id="simulation" class="pane"><div class="grid"><div class="box"><h3>📊 Real-time waveform animation</h3><canvas id="wave" class="wave" width="700" height="220"></canvas><button id="waveToggle">Pause waveform</button><p class="muted">Educational signal only — not for patient monitoring.</p></div><div class="box"><h3>Live simulation controls</h3><label id="rangeLabel">Heart rate</label><input id="range" type="range" min="40" max="160" value="72"><div class="reading" id="reading">72 bpm</div><p class="muted" id="simText">Move the slider to change the illustrative simulation.</p></div></div></div>
-<div id="flow" class="pane"><div class="box"><h3>⚡ Signal / energy flow</h3><div id="flowSteps" class="flow"></div><p class="muted" id="flowTa"></p></div></div>
-</section></div></section>
-<section id="page-interview" class="hidden"><div class="hero"><h2>📝 Technical Interview Questions</h2><p>Common biomedical equipment interview practice with English + Tanglish answers.</p></div><div id="interviewList"></div></section>
-<section id="page-quiz" class="hidden"><div class="hero"><h2>🎯 Quiz Arena</h2><p>Answer questions and track your score.</p></div><div class="box"><div class="top"><h3 id="progress">Question 1 / 10</h3><b id="score">Score: 0</b></div><h3 id="question"></h3><div id="options"></div><p id="feedback" class="muted"></p><div class="row"><button class="primary" id="next">Next question →</button><button id="restart">Restart quiz</button></div><div id="quizResult" class="hidden"><p class="scorebig" id="finalScore"></p><p id="finalMessage"></p></div></div></section>
-<section id="page-about" class="hidden"><div class="hero"><h2>About BioMed Equipment Lab</h2><p>Interactive learning companion for biomedical engineering students.</p></div><div class="box">Includes 22 equipment modules, conceptual interactive 3D models (with a 2D fallback), component explanations, animated signals, adjustable educational simulations, technical interview preparation and a scored quiz. Models and readings are educational illustrations, not clinical measurements or service instructions.</div></section>
-<div class="footer">BioMed Equipment Lab • Learn safely • Explore responsibly</div></main>
-<!-- Three.js provides genuine 3D when internet access is available. The built-in canvas renderer is the offline fallback. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<header>
+<h1>🏥 BioMed Equipment Lab</h1>
+<p>Learn • Explore • Understand • Practice</p>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('lab',this)">Equipment Lab</button>
+<button onclick="showPage('interview',this)">Interview</button>
+<button onclick="showPage('quiz',this)">Quiz</button>
+</nav>
+
+<div class="container">
+<div id="lab">
+<div class="layout">
+<div class="panel">
+<h2>Equipment List</h2>
+<input id="search" placeholder="Search equipment..." oninput="searchEquipment()">
+<div id="equipmentList"></div>
+</div>
+
+<div>
+<div class="panel">
+<h2 id="equipmentName">ECG Machine</h2>
+<div id="viewer"></div>
+<p style="margin-top:10px">👆 Drag the model to rotate. Use mouse/touch to explore.</p>
+</div>
+
+<div class="panel">
+<div class="tabs">
+<button class="active" onclick="showTab('overview',this)">Overview</button>
+<button onclick="showTab('components',this)">Components</button>
+<button onclick="showTab('working',this)">Working</button>
+<button onclick="showTab('applications',this)">Applications</button>
+</div>
+<div id="overview" class="section active"></div>
+<div id="components" class="section"></div>
+<div id="working" class="section"></div>
+<div id="applications" class="section"></div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="interview" style="display:none" class="panel">
+<h2>Technical Interview Questions</h2>
+<div id="questions"></div>
+</div>
+
+<div id="quiz" style="display:none" class="panel">
+<h2>Biomedical Equipment Quiz</h2>
+<div id="quizArea"></div>
+</div>
+</div>
+
 <script>
-const data = [
-{name:'ECG Machine',icon:'💓',cat:'Monitoring',desc:'Records the electrical activity of the heart using skin electrodes.',ta:'Heart-oda electrical activity-ah skin electrodes moolama record pannum.',principle:'Electrodes detect tiny cardiac potentials; an amplifier and filters condition the signal before digital display.',pta:'Electrodes signal sense pannum; amplifier strengthen pannum; filters noise reduce pannum.',use:'Cardiac rhythm assessment and ECG recording.',parts:[['Electrodes','Pick up electrical potentials from the skin.'],['Lead wires','Carry signals to the device.'],['Instrumentation amplifier','Amplifies tiny differential signals.'],['Filters','Reduce noise and baseline drift.'],['ADC + processor','Digitizes and processes the signal.'],['Display','Shows the ECG waveform.']],flow:['Heart activity','Skin electrodes','Amplifier','Filters','ADC + processor','ECG display'],type:'heart',label:'Heart rate',min:40,max:160,val:72,unit:'bpm'},
-{name:'Pulse Oximeter',icon:'🩸',cat:'Monitoring',desc:'Estimates oxygen saturation (SpO₂) and pulse rate using red and infrared light.',ta:'Red/IR light use panni blood oxygen saturation and pulse rate estimate pannum.',principle:'A photodetector measures red and infrared light received through tissue; the changing absorption is processed to estimate SpO₂.',pta:'Red and IR light absorb aagura difference-ah sensor measure panni SpO₂ estimate pannum.',use:'Non-invasive oxygen saturation and pulse monitoring.',parts:[['Red LED','Emits red light.'],['Infrared LED','Emits infrared light.'],['Photodetector','Measures received light.'],['Signal processor','Processes the optical signal.'],['Display','Shows SpO₂ and pulse rate.']],flow:['Red + IR LEDs','Finger tissue','Photodetector','Signal processing','SpO₂ display'],type:'pulse',label:'SpO₂',min:70,max:100,val:98,unit:'%'},
-{name:'NIBP Monitor',icon:'🩺',cat:'Monitoring',desc:'Measures blood pressure non-invasively using an inflatable cuff.',ta:'Cuff inflate/deflate aagi blood pressure estimate pannum.',principle:'The monitor analyzes cuff pressure oscillations during controlled deflation to estimate systolic and diastolic pressure.',pta:'Cuff pressure oscillations analyze panni BP estimate pannum.',use:'Routine non-invasive blood pressure measurement.',parts:[['Cuff','Applies pressure around the arm.'],['Pump','Inflates the cuff.'],['Valve','Controls deflation.'],['Pressure sensor','Measures cuff pressure.'],['Controller','Processes oscillations and estimates BP.']],flow:['Start','Pump inflates cuff','Controlled deflation','Pressure sensor','BP calculation','Display'],type:'pressure',label:'Cuff pressure',min:0,max:220,val:120,unit:'mmHg'},
-{name:'Defibrillator',icon:'⚡',cat:'Critical Care',desc:'Delivers a controlled electrical shock for selected shockable cardiac rhythms.',ta:'Selected dangerous heart rhythm-ku trained staff controlled shock deliver pannuvanga.',principle:'A capacitor stores electrical energy and the device delivers a controlled pulse through pads or paddles.',pta:'Capacitor-la energy store panni controlled electrical pulse deliver pannum.',use:'Emergency resuscitation by trained professionals.',parts:[['Power supply','Provides electrical power.'],['Charger','Charges the energy storage circuit.'],['Capacitor','Stores electrical energy.'],['Control circuit','Controls and monitors output.'],['Pads / paddles','Provide the patient connection.']],flow:['Power supply','Energy selection','Capacitor charging','Safety checks','Electrode pads','Controlled discharge'],type:'generic',label:'Energy setting',min:0,max:200,val:150,unit:'J'},
-{name:'Ventilator',icon:'🫁',cat:'Critical Care',desc:'Supports or controls breathing by delivering a regulated gas flow and pressure.',ta:'Patient breathing-ku mechanical support provide pannum.',principle:'A control system regulates gas flow, pressure, volume and timing while sensors provide feedback.',pta:'Flow, pressure, volume control panni sensors feedback kudukkum.',use:'Respiratory support in intensive care and operating rooms.',parts:[['Gas inlet','Receives medical gases.'],['Blender','Sets the gas oxygen concentration.'],['Flow valve','Controls delivered gas flow.'],['Pressure sensor','Measures airway pressure.'],['Expiratory valve','Controls exhalation.']],flow:['Gas supply','Blender','Flow valve','Breathing circuit','Patient','Sensor feedback'],type:'vent',label:'Respiratory rate',min:6,max:40,val:16,unit:'/min'},
-{name:'Infusion Pump',icon:'💧',cat:'Therapy',desc:'Delivers fluids or medication at a programmed rate through an infusion line.',ta:'Fluid or medicine-ah set panna rate-la deliver pannum.',principle:'A motor-driven pumping mechanism moves fluid; sensors and control logic monitor delivery and alarms.',pta:'Motor tubing moolama fluid move pannum; sensors errors detect pannum.',use:'Controlled IV fluid and medication delivery.',parts:[['Motor','Drives the pumping mechanism.'],['Pump mechanism','Moves fluid through the set.'],['Air sensor','Detects air in the line.'],['Occlusion sensor','Detects a blocked line.'],['Controller','Regulates rate and alarms.']],flow:['Rate setting','Controller','Motor drive','Tubing','Patient line','Sensor feedback'],type:'generic',label:'Infusion rate',min:1,max:500,val:80,unit:'mL/h'},
-{name:'Ultrasound Scanner',icon:'🖥️',cat:'Imaging',desc:'Creates images using high-frequency sound waves and returning echoes.',ta:'Sound waves send panni echo receive panni image create pannum.',principle:'Piezoelectric elements transmit ultrasound pulses and convert returning echoes into electrical signals.',pta:'Piezoelectric crystal sound transmit pannum; echo receive panni electrical signal-ah convert pannum.',use:'Obstetric, abdominal, cardiac and vascular imaging.',parts:[['Transducer','Transmits and receives ultrasound.'],['Piezoelectric crystal','Converts electrical and mechanical energy.'],['Pulser','Creates excitation pulses.'],['Receiver','Amplifies and processes echoes.'],['Display','Shows the ultrasound image.']],flow:['Pulser','Transducer','Tissue echoes','Receiver','Image processing','Display'],type:'sine',label:'Frequency',min:2,max:15,val:7,unit:'MHz'},
-{name:'X-ray Machine',icon:'☢️',cat:'Imaging',desc:'Produces X-rays to create projection images of internal structures.',ta:'X-ray photons body pass aagi detector-la image form aagum.',principle:'Electrons accelerated in the X-ray tube strike a target and produce X-ray photons; a detector captures the transmitted pattern.',pta:'Electrons target-ah hit pannumbothu X-rays produce aagum; detector image capture pannum.',use:'Radiographic imaging of bones, chest and other anatomy.',parts:[['Control console','Sets exposure factors.'],['High-voltage generator','Provides tube voltage.'],['Cathode','Produces electrons.'],['Anode','Acts as the X-ray production target.'],['Collimator','Limits the X-ray beam.'],['Detector','Captures the image signal.']],flow:['Control console','HV generator','X-ray tube','Patient','Detector','Image processing'],type:'generic',label:'Tube voltage',min:40,max:150,val:80,unit:'kV'},
-{name:'Patient Monitor',icon:'📟',cat:'Monitoring',desc:'Displays physiological parameters such as ECG, SpO₂, blood pressure and temperature.',ta:'Patient-oda vital parameters-ah continuous-ah monitor panni display pannum.',principle:'Separate sensor modules acquire physiological signals; a processor displays values, waveforms and alarms.',pta:'Sensors signal collect pannum; processor values and waveform display pannum.',use:'Bedside monitoring in ICU, emergency care and operating rooms.',parts:[['ECG module','Acquires cardiac electrical activity.'],['SpO₂ module','Estimates oxygen saturation.'],['NIBP module','Measures cuff blood pressure.'],['Temperature channel','Measures body temperature.'],['Processor and alarm','Combines data and alerts staff.']],flow:['Patient sensors','Acquisition modules','Signal processing','Processor','Waveforms + values','Alarm / display'],type:'heart',label:'Pulse rate',min:40,max:160,val:72,unit:'bpm'},
-{name:'Syringe Pump',icon:'💉',cat:'Therapy',desc:'Uses a motor-driven pusher to deliver fluid from a syringe at a controlled rate.',ta:'Stepper motor syringe plunger-ah push panni medicine deliver pannum.',principle:'A stepper motor and lead screw move the syringe plunger in small controlled increments.',pta:'Stepper motor and lead screw plunger-ah controlled-ah move pannum.',use:'Accurate low-volume medication infusion.',parts:[['Syringe holder','Secures the syringe barrel.'],['Plunger clamp','Grips the syringe plunger.'],['Stepper motor','Provides controlled motion.'],['Lead screw','Converts rotation to linear movement.'],['Force sensor','Detects excessive resistance.']],flow:['Rate setting','Controller','Stepper motor','Lead screw','Syringe plunger','Fluid delivery'],type:'generic',label:'Syringe rate',min:0.1,max:100,val:5,unit:'mL/h'},
-{name:'Anesthesia Machine',icon:'😷',cat:'Critical Care',desc:'Delivers a controlled mixture of medical gases and anesthetic agent to a breathing system.',ta:'Operation time-la gas and anesthetic mixture controlled-ah deliver pannum.',principle:'Gas supplies are regulated, flow is controlled, and a vaporizer adds anesthetic agent before delivery through the breathing circuit.',pta:'Gas pressure regulate panni flow control seithu breathing circuit-ku send pannum.',use:'General anesthesia in operating rooms under trained professional supervision.',parts:[['Gas supply','Provides medical gases.'],['Pressure regulator','Stabilizes supply pressure.'],['Flowmeter','Indicates gas flow.'],['Vaporizer','Adds a controlled anesthetic agent concentration.'],['Breathing circuit','Carries gases to and from the patient.']],flow:['Gas supply','Pressure regulator','Flow control','Vaporizer','Breathing system','Patient'],type:'generic',label:'Oxygen setting',min:21,max:100,val:50,unit:'%'},
-{name:'CT Scanner',icon:'🌀',cat:'Imaging',desc:'Uses rotating X-ray measurements and computer reconstruction to create cross-sectional images.',ta:'Different angle X-ray data collect panni slice image reconstruct pannum.',principle:'The X-ray tube and detector array rotate around the patient; a computer reconstructs the measured projections.',pta:'Tube and detector rotate aagi data collect pannum; computer slice image create pannum.',use:'Cross-sectional imaging for diagnostic evaluation.',parts:[['Gantry','Houses rotating imaging components.'],['X-ray tube','Produces the X-ray beam.'],['Detector array','Measures transmitted X-rays.'],['Slip ring','Supports continuous gantry rotation.'],['Patient table','Moves the patient through the gantry.'],['Computer','Reconstructs image slices.']],flow:['X-ray rotation','Patient attenuation','Detector array','Data acquisition','Reconstruction','CT slices'],type:'generic',label:'Rotation speed',min:0.2,max:1,val:0.5,unit:'s'},
-{name:'MRI Scanner',icon:'🧲',cat:'Imaging',desc:'Uses a strong magnetic field, gradient fields and radiofrequency pulses to create detailed images.',ta:'Magnet, gradient and RF pulses use panni internal images reconstruct pannum.',principle:'Hydrogen nuclei respond to RF excitation in a magnetic field; received signals are spatially encoded and reconstructed.',pta:'Hydrogen proton response receive panni computer image reconstruct pannum.',use:'Soft-tissue, neurological, musculoskeletal and other imaging.',parts:[['Main magnet','Produces the static magnetic field.'],['Gradient coils','Provide spatial encoding.'],['RF coil','Transmits and receives RF signals.'],['Patient table','Positions the patient.'],['Computer','Reconstructs the images.']],flow:['Main magnetic field','RF excitation','Tissue response','RF receiver','Signal encoding','Image reconstruction'],type:'sine',label:'RF frequency',min:1,max:100,val:64,unit:'MHz'},
-{name:'Hematology Analyzer',icon:'🧪',cat:'Laboratory',desc:'Performs automated blood cell counting and selected measurements for a complete blood count.',ta:'Blood sample-la RBC, WBC, platelet count maari values analyze pannum.',principle:'Cells are counted and classified using electrical impedance, optical methods, or a combination depending on the analyzer.',pta:'Impedance or optical method use panni cells count and classify pannum.',use:'Complete blood count testing in clinical laboratories.',parts:[['Sample probe','Aspirates the blood sample.'],['Reagents','Prepare and dilute the sample.'],['Aperture / flow cell','Provides the cell measurement path.'],['Sensors','Detect cell-related signals.'],['Processor','Calculates and reports counts.']],flow:['Blood sample','Aspiration','Dilution / reagents','Cell sensing','Processing','CBC report'],type:'generic',label:'Illustrative cell signal',min:1,max:100,val:55,unit:'units'},
-{name:'Autoclave',icon:'♨️',cat:'Sterilization',desc:'Sterilizes compatible items using saturated steam under pressure in a validated cycle.',ta:'Pressure saturated steam use panni compatible instruments sterilize pannum.',principle:'A validated time-temperature-pressure cycle transfers moist heat through steam to achieve sterilization.',pta:'Steam heat transfer moolama validated cycle sterilization achieve pannum.',use:'Sterilization of compatible instruments, dressings and laboratory items.',parts:[['Chamber','Contains the load.'],['Steam generator','Supplies steam.'],['Door gasket','Seals the chamber.'],['Pressure sensor','Monitors chamber pressure.'],['Temperature sensor','Monitors temperature.'],['Controller','Runs and records the cycle.']],flow:['Load chamber','Air removal','Steam admission','Exposure phase','Exhaust / drying','Cycle complete'],type:'generic',label:'Temperature',min:100,max:140,val:121,unit:'°C'},
-{name:'Centrifuge',icon:'🔄',cat:'Laboratory',desc:'Separates sample components using centrifugal force during rotation.',ta:'Rotation use panni sample components density difference basis-la separate pannum.',principle:'Particles sediment at different rates according to size, density, medium and centrifugal acceleration.',pta:'Density and size difference nala components different rate-la settle aagum.',use:'Serum/plasma separation and laboratory sample preparation.',parts:[['Motor','Drives the rotor.'],['Rotor','Holds sample tubes.'],['Adapters','Secure compatible tubes.'],['Lid lock','Prevents opening during operation.'],['Speed control','Sets and monitors rotation speed.']],flow:['Balance tubes','Close lid','Rotor spins','Separation','Stop safely','Collect fractions'],type:'generic',label:'Rotor speed',min:500,max:5000,val:3000,unit:'rpm'},
-{name:'Biochemistry Analyzer',icon:'🧬',cat:'Laboratory',desc:'Measures biochemical analytes using photometric or other analytical methods.',ta:'Glucose, urea, creatinine maari biochemical values measure pannum.',principle:'A sample reacts with a reagent; the analyzer measures a signal such as absorbance and calculates the result.',pta:'Reaction optical signal measure panni analyte concentration calculate pannum.',use:'Glucose, urea, creatinine, enzymes and other chemistry tests.',parts:[['Sample probe','Transfers the sample.'],['Reagent system','Dispenses reagents.'],['Cuvette','Holds the reaction mixture.'],['Photometer','Measures absorbance.'],['Incubator','Maintains reaction temperature.'],['Processor','Calculates and reports results.']],flow:['Sample + reagent','Mixing','Incubation','Optical measurement','Calculation','Report'],type:'sine',label:'Absorbance',min:0,max:3,val:1.2,unit:'AU'},
-{name:'Electrosurgical Unit',icon:'🔌',cat:'Surgical',desc:'Uses high-frequency electrical energy for cutting or coagulation during surgery.',ta:'High-frequency current use panni tissue cutting or coagulation pannuvanga.',principle:'High-frequency current produces a controlled tissue-heating effect at the active electrode.',pta:'High-frequency current tissue-la controlled heat effect create pannum.',use:'Surgical cutting and coagulation by trained operating-room staff.',parts:[['RF generator','Produces high-frequency output.'],['Power control','Sets the output level.'],['Active electrode','Delivers energy to the target.'],['Return electrode','Provides the return path in monopolar mode.'],['Foot switch','Provides user control.']],flow:['Power supply','RF generator','Mode control','Electrode circuit','Tissue effect'],type:'generic',label:'Illustrative output level',min:1,max:100,val:40,unit:'%'},
-{name:'Medical Suction Unit',icon:'🫧',cat:'Critical Care',desc:'Creates negative pressure to remove fluids and secretions through suction tubing.',ta:'Vacuum create panni tubing moolama fluid and secretion remove pannum.',principle:'A pump creates vacuum and a regulator controls the negative pressure applied to the collection system.',pta:'Pump vacuum create pannum; regulator suction level control pannum.',use:'Airway and wound fluid management by trained staff.',parts:[['Vacuum pump','Creates negative pressure.'],['Regulator','Sets suction level.'],['Gauge','Displays vacuum pressure.'],['Collection jar','Collects removed fluid.'],['Filter','Helps protect the pump and system.']],flow:['Vacuum pump','Regulator','Collection jar','Tubing','Suction catheter','Fluid collection'],type:'generic',label:'Illustrative vacuum level',min:0,max:600,val:300,unit:'mmHg'},
-{name:'Phototherapy Unit',icon:'💡',cat:'Neonatal',desc:'Uses selected light wavelengths as part of treatment for neonatal jaundice.',ta:'Newborn jaundice treatment-ku selected blue light use pannuvanga.',principle:'Light exposure changes bilirubin into more easily excreted photoisomers; treatment requires clinical monitoring.',pta:'Light bilirubin-ah easier-ah body remove panna koodiya form-ku maathum.',use:'Treatment of neonatal hyperbilirubinemia under medical supervision.',parts:[['LED / lamp source','Produces therapeutic light.'],['Optical filter','Shapes the emitted spectrum.'],['Irradiance control','Helps set light output.'],['Timer','Tracks treatment duration.'],['Cooling system','Manages heat.']],flow:['Power supply','Light source','Optical output','Newborn skin exposure','Bilirubin photo-conversion','Clinical monitoring'],type:'sine',label:'Illustrative light level',min:1,max:100,val:60,unit:'%'},
-{name:'Fetal Doppler',icon:'👶',cat:'Monitoring',desc:'Uses Doppler ultrasound to detect fetal cardiac motion and estimate fetal heart rate.',ta:'Doppler ultrasound use panni fetal heartbeat detect pannum.',principle:'Moving cardiac structures shift the frequency of reflected ultrasound; the device processes this Doppler shift.',pta:'Moving heart structures-la reflect aagura ultrasound frequency change-ah detect pannum.',use:'Fetal heart rate assessment by trained healthcare professionals.',parts:[['Ultrasound probe','Transmits and receives sound.'],['Piezoelectric element','Converts electrical and acoustic energy.'],['Doppler processor','Processes frequency shifts.'],['Audio circuit','Produces audible output.'],['Display','Shows estimated heart rate.']],flow:['Oscillator','Probe','Reflected ultrasound','Doppler processing','Audio / rate display'],type:'heart',label:'Fetal heart rate',min:80,max:200,val:140,unit:'bpm'},
-{name:'EEG Machine',icon:'🧠',cat:'Neurodiagnostic',desc:'Records electrical activity of the brain using electrodes placed on the scalp.',ta:'Scalp electrodes moolama brain electrical activity record pannum.',principle:'Differential amplifiers detect low-amplitude brain potentials and signal processing displays EEG rhythms.',pta:'Small brain signals amplify panni waveform-ah display pannum.',use:'Assessment of brain electrical activity, including seizure evaluation.',parts:[['Scalp electrodes','Detect brain potentials.'],['Electrode cap','Positions electrodes.'],['Amplifiers','Increase low-amplitude signals.'],['Filters','Reduce unwanted interference.'],['ADC and processor','Digitize and display EEG.']],flow:['Brain activity','Scalp electrodes','Differential amplifier','Filters','ADC','EEG display'],type:'sine',label:'Illustrative frequency',min:1,max:40,val:10,unit:'Hz'},
-{name:'Dialysis Machine',icon:'🩺',cat:'Renal Care',desc:'Filters waste products and excess fluid from blood through a dialyzer during hemodialysis.',ta:'Dialyzer use panni blood-la irukkura waste and extra fluid remove panna help pannum.',principle:'Blood and dialysate flow on opposite sides of a semipermeable membrane; diffusion and ultrafiltration support solute and fluid removal.',pta:'Membrane moolama diffusion and ultrafiltration nadanthu waste and fluid remove aagum.',use:'Hemodialysis treatment in a supervised clinical setting.',parts:[['Blood pump','Moves blood through the extracorporeal circuit.'],['Dialyzer','Contains the semipermeable membrane.'],['Dialysate system','Prepares and delivers dialysate.'],['Pressure sensors','Monitor circuit pressures.'],['Air detector','Detects air in the blood line.'],['Controller','Monitors treatment parameters and alarms.']],flow:['Vascular access','Blood pump','Dialyzer','Return line','Dialysate circuit','Monitoring'],type:'generic',label:'Illustrative flow',min:100,max:500,val:300,unit:'mL/min'},
-{name:'Oxygen Concentrator',icon:'🌬️',cat:'Respiratory',desc:'Concentrates oxygen from room air using a gas-separation process.',ta:'Room air-la irundhu nitrogen separate panni oxygen-rich gas provide pannum.',principle:'A compressor sends air through molecular sieve beds that preferentially adsorb nitrogen; valves cycle between beds.',pta:'Molecular sieve nitrogen-ah adsorb pannum; oxygen-rich gas output varum.',use:'Supplemental oxygen therapy when prescribed and supervised.',parts:[['Air intake filter','Filters incoming air.'],['Compressor','Pressurizes air.'],['Molecular sieve beds','Separate nitrogen from oxygen-rich gas.'],['Switching valves','Alternate sieve-bed operation.'],['Flowmeter','Indicates output flow.']],flow:['Room air','Filter','Compressor','Sieve beds','Oxygen-rich output','Patient interface'],type:'generic',label:'Illustrative flow',min:0.5,max:5,val:2,unit:'L/min'}
+const data=[
+{
+name:"ECG Machine",type:"monitor",
+intro:"An Electrocardiogram (ECG) machine records the electrical activity of the heart.",
+principle:"The ECG works by detecting electrical potential differences generated during cardiac depolarization and repolarization using skin electrodes.",
+components:["Electrodes – detect electrical signals from the body.","Lead wires – connect electrodes to the machine.","Amplifier – increases weak cardiac signals.","Filters – reduce unwanted noise and interference.","ADC – converts analog signals into digital data.","Display – shows ECG waveform.","Printer – produces ECG reports."],
+working:"Electrodes are attached to the patient's body. Electrical signals travel through lead wires to the amplifier. The signal is filtered, converted into digital form and displayed as a waveform.",
+applications:["Heart rhythm monitoring","Detection of arrhythmias","Evaluation of cardiac abnormalities","Preoperative cardiac assessment"]
+},
+{
+name:"Pulse Oximeter",type:"monitor",
+intro:"A pulse oximeter is a non-invasive device used to measure peripheral oxygen saturation (SpO2) and pulse rate.",
+principle:"It uses red and infrared light absorption by oxygenated and deoxygenated haemoglobin.",
+components:["Red LED – emits red light.","Infrared LED – emits infrared light.","Photodetector – receives transmitted light.","Microprocessor – calculates SpO2 and pulse rate.","Display – shows measurements.","Probe – attaches to the finger."],
+working:"Red and infrared light pass through the finger. The photodetector measures the received light. The processor analyses absorption changes and estimates SpO2 and pulse rate.",
+applications:["ICU monitoring","Operation theatres","Emergency care","Respiratory patient monitoring"]
+},
+{
+name:"Ventilator",type:"box",
+intro:"A ventilator is a life-support device that assists or controls breathing in patients who cannot breathe adequately.",
+principle:"It delivers controlled gas flow and pressure to support inspiration and expiration.",
+components:["Air inlet – supplies air.","Oxygen inlet – supplies oxygen.","Blower – generates airflow.","Flow sensor – measures gas flow.","Pressure sensor – monitors airway pressure.","Control unit – controls ventilation.","Humidifier – adds moisture to inspired gas.","Patient circuit – connects the ventilator to the patient."],
+working:"The ventilator mixes air and oxygen, controls pressure and flow, and delivers breaths through a patient circuit. Sensors continuously monitor ventilation parameters.",
+applications:["ICU respiratory support","Anesthesia support","Emergency respiratory care","Neonatal respiratory support"]
+},
+{
+name:"Defibrillator",type:"box",
+intro:"A defibrillator delivers a controlled electrical shock to the heart during certain life-threatening arrhythmias.",
+principle:"It delivers an electrical pulse through the chest to depolarize a critical mass of cardiac muscle.",
+components:["Battery – supplies power.","Capacitor – stores electrical energy.","Charging circuit – charges capacitor.","Energy selector – selects shock energy.","Paddles or pads – deliver the shock.","ECG monitor – displays cardiac rhythm.","Control circuit – manages operation."],
+working:"The device analyses the cardiac rhythm, charges its capacitor to the selected energy and delivers a controlled shock through pads or paddles when indicated.",
+applications:["Ventricular fibrillation","Pulseless ventricular tachycardia","Emergency cardiac resuscitation"]
+},
+{
+name:"Syringe Pump",type:"box",
+intro:"A syringe pump delivers medication or fluids at a controlled rate.",
+principle:"A motor-driven mechanism pushes the syringe plunger at a programmed speed.",
+components:["Syringe holder – holds syringe.","Stepper motor – provides movement.","Lead screw – converts rotation into linear motion.","Drive mechanism – pushes plunger.","Control unit – sets infusion rate.","Display – shows settings.","Alarm – detects occlusion or errors."],
+working:"The operator sets the infusion rate. The motor moves the plunger gradually and delivers the prescribed fluid.",
+applications:["ICU medication delivery","Neonatal care","Anesthesia","Controlled drug infusion"]
+},
+{
+name:"Infusion Pump",type:"box",
+intro:"An infusion pump delivers fluids, nutrients or medications into a patient's body at a controlled rate.",
+principle:"It controls fluid flow using a motor-driven pumping mechanism and sensors.",
+components:["Pump mechanism – moves fluid.","Tubing – carries fluid.","Air detector – detects air bubbles.","Pressure sensor – detects occlusion.","Control panel – sets flow rate.","Display – shows infusion information.","Alarm system – alerts errors."],
+working:"The pump controls the movement of fluid through an administration set and monitors flow-related conditions.",
+applications:["IV fluid administration","Medication delivery","Nutritional support","Critical care"]
+},
+{
+name:"Ultrasound Scanner",type:"box",
+intro:"An ultrasound scanner produces images of internal body structures using high-frequency sound waves.",
+principle:"It uses the piezoelectric effect to transmit sound waves and receive reflected echoes.",
+components:["Transducer – transmits and receives sound.","Piezoelectric crystals – convert electrical and sound energy.","Pulser – generates electrical pulses.","Receiver – processes returning echoes.","Beamformer – controls ultrasound beams.","Processor – forms images.","Display – shows ultrasound images."],
+working:"The transducer sends sound waves into the body. Echoes return from tissue boundaries. The system processes these echoes to construct an image.",
+applications:["Obstetric imaging","Abdominal examination","Cardiac ultrasound","Guided procedures"]
+},
+{
+name:"X-Ray Machine",type:"box",
+intro:"An X-ray machine produces ionizing radiation to create images of internal structures.",
+principle:"X-rays pass through the body and are attenuated differently by different tissues.",
+components:["X-ray tube – generates X-rays.","Cathode – produces electrons.","Anode – target for electron impact.","High-voltage generator – provides tube voltage.","Collimator – limits beam size.","Detector – captures transmitted X-rays.","Control console – sets exposure parameters."],
+working:"Electrons are accelerated from the cathode to the anode. X-rays are produced and pass through the patient. The detector captures the transmitted radiation.",
+applications:["Bone fracture diagnosis","Chest imaging","Dental imaging","Abdominal examinations"]
+},
+{
+name:"CT Scanner",type:"gantry",
+intro:"Computed Tomography (CT) produces cross-sectional images using X-rays and computer reconstruction.",
+principle:"Multiple X-ray projections are collected around the patient and reconstructed into slice images.",
+components:["Gantry – houses scanning components.","X-ray tube – produces X-rays.","Detector array – detects transmitted radiation.","Slip ring – enables continuous gantry rotation.","Patient table – positions patient.","Data acquisition system – collects signals.","Computer – reconstructs images."],
+working:"The X-ray tube and detectors rotate around the patient. Projection data are collected and reconstructed into cross-sectional images.",
+applications:["Brain imaging","Trauma assessment","Lung examination","Tumour evaluation"]
+},
+{
+name:"MRI Scanner",type:"gantry",
+intro:"Magnetic Resonance Imaging uses strong magnetic fields and radiofrequency pulses to produce detailed internal images.",
+principle:"Hydrogen nuclei respond to magnetic fields and radiofrequency excitation; emitted signals are processed into images.",
+components:["Main magnet – creates strong magnetic field.","Gradient coils – provide spatial encoding.","RF coil – transmits and receives RF signals.","Patient table – positions patient.","Shim coils – improve magnetic field uniformity.","Computer – reconstructs images.","Cooling system – supports magnet operation."],
+working:"The magnetic field aligns hydrogen nuclei. RF pulses excite them. Signals emitted during relaxation are received and reconstructed into images.",
+applications:["Brain imaging","Spinal imaging","Joint imaging","Soft tissue evaluation"]
+},
+{
+name:"Dialysis Machine",type:"box",
+intro:"A dialysis machine removes waste products and excess fluid from the blood when kidney function is inadequate.",
+principle:"It uses diffusion and ultrafiltration across a semipermeable membrane.",
+components:["Blood pump – circulates blood.","Dialyzer – contains semipermeable membrane.","Dialysate pump – circulates dialysate.","Heparin pump – controls anticoagulant delivery.","Air detector – detects air in blood line.","Pressure sensors – monitor circuit pressures.","Conductivity sensor – checks dialysate conductivity."],
+working:"Blood flows through the dialyzer while dialysate flows on the other side of the membrane. Waste products diffuse into dialysate and excess fluid is removed.",
+applications:["Chronic kidney disease","Acute kidney injury","Fluid and electrolyte management"]
+},
+{
+name:"Autoclave",type:"box",
+intro:"An autoclave sterilizes medical instruments using saturated steam under pressure.",
+principle:"Moist heat denatures microbial proteins and destroys microorganisms when the validated cycle conditions are achieved.",
+components:["Sterilization chamber – holds instruments.","Steam generator – produces steam.","Pressure gauge – indicates pressure.","Temperature sensor – measures temperature.","Safety valve – releases excess pressure.","Door locking system – prevents unsafe opening.","Control panel – manages sterilization cycle."],
+working:"Steam enters the chamber and displaces air. The chamber reaches the required validated temperature and pressure for the specified holding time.",
+applications:["Surgical instrument sterilization","Laboratory glassware sterilization","Medical waste treatment"]
+},
+{
+name:"Anesthesia Machine",type:"box",
+intro:"An anesthesia machine delivers controlled anesthetic gases and supports ventilation during surgery.",
+principle:"It blends oxygen, air and anesthetic agents and delivers a controlled gas mixture to the patient.",
+components:["Oxygen supply – provides oxygen.","Flowmeters – control gas flow.","Vaporizers – add volatile anesthetic agent.","Breathing circuit – carries gases.","CO2 absorber – removes carbon dioxide in circle systems.","Ventilator – supports breathing.","Scavenging system – removes waste anesthetic gases."],
+working:"The machine mixes gases, adds anesthetic agent through a vaporizer and delivers the mixture through a breathing system. Monitoring is essential throughout anesthesia.",
+applications:["General anesthesia","Operating theatre","Controlled ventilation during surgery"]
+},
+{
+name:"Patient Monitor",type:"monitor",
+intro:"A patient monitor continuously displays vital physiological parameters.",
+principle:"Sensors acquire physiological signals and electronic circuits process them into numerical values and waveforms.",
+components:["ECG module – monitors cardiac electrical activity.","SpO2 module – estimates oxygen saturation.","NIBP module – measures blood pressure.","Temperature probe – measures body temperature.","Display – presents parameters.","Alarm system – alerts abnormal conditions.","Power supply – provides electrical power."],
+working:"Sensors collect patient signals. Processing circuits calculate vital parameters and display waveforms and numerical readings.",
+applications:["ICU","Emergency department","Operation theatre","Postoperative monitoring"]
+},
+{
+name:"EEG Machine",type:"monitor",
+intro:"An EEG machine records electrical activity of the brain using scalp electrodes.",
+principle:"It detects voltage differences generated by synchronized neuronal activity.",
+components:["Scalp electrodes – detect brain signals.","Electrode cap – holds electrodes.","Amplifier – increases signal amplitude.","Filters – reduce noise.","ADC – digitizes signals.","Computer – processes data.","Display – shows EEG waveforms."],
+working:"Electrodes detect brain electrical activity. Signals are amplified, filtered and displayed as EEG waveforms.",
+applications:["Epilepsy evaluation","Sleep studies","Encephalopathy assessment","Brain activity monitoring"]
+},
+{
+name:"Electrosurgical Unit",type:"box",
+intro:"An electrosurgical unit uses high-frequency electrical current for cutting tissue or coagulating blood vessels.",
+principle:"High-frequency current produces controlled heating in tissue.",
+components:["RF generator – generates high-frequency current.","Active electrode – delivers current.","Return electrode – completes circuit in monopolar systems.","Foot switch – activates output.","Power control – sets output level.","Safety monitoring circuit – checks return electrode contact."],
+working:"The generator produces high-frequency electrical energy. Current flows through the selected electrode arrangement and produces tissue effects.",
+applications:["Surgical cutting","Coagulation","Hemostasis"]
+},
+{
+name:"Phototherapy Unit",type:"box",
+intro:"A phototherapy unit uses selected light wavelengths to treat neonatal jaundice.",
+principle:"Blue light changes bilirubin into forms that can be eliminated more easily.",
+components:["LED or lamp source – produces therapeutic light.","Optical filter – controls wavelength.","Timer – records treatment duration.","Intensity monitor – checks irradiance.","Control panel – controls operation.","Stand or enclosure – positions the light source."],
+working:"The light source illuminates the newborn's skin. Light changes bilirubin into more easily excreted forms.",
+applications:["Neonatal hyperbilirubinemia"]
+},
+{
+name:"Hematology Analyzer",type:"box",
+intro:"A hematology analyzer performs automated blood cell counting and analysis.",
+principle:"Depending on model, it uses electrical impedance, optical methods and other measurement techniques.",
+components:["Sample probe – aspirates blood.","Reagent system – supplies reagents.","Mixing system – prepares sample.","Aperture or flow cell – supports cell measurement.","Optical detector – detects light signals in optical systems.","Processor – calculates cell counts.","Display and printer – provide results."],
+working:"The analyzer aspirates a blood sample, mixes it with reagents and measures cell characteristics. Results are processed and displayed.",
+applications:["CBC testing","Anemia evaluation","Infection assessment","Platelet count"]
+},
+{
+name:"Biochemistry Analyzer",type:"box",
+intro:"A biochemistry analyzer measures chemical substances in blood and other body fluids.",
+principle:"Many systems use photometry to measure light absorbance in chemical reactions.",
+components:["Sample probe – aspirates sample.","Reagent probe – dispenses reagents.","Reaction cuvette – holds reaction mixture.","Photometer – measures absorbance.","Incubator – maintains reaction temperature.","Pumps and tubing – move fluids.","Computer – calculates concentration."],
+working:"The analyzer mixes sample and reagent, allows the reaction to occur and measures optical changes to calculate the analyte concentration.",
+applications:["Glucose testing","Liver function tests","Kidney function tests","Lipid profile"]
+},
+{
+name:"Centrifuge",type:"box",
+intro:"A centrifuge separates components of a sample using centrifugal force.",
+principle:"Particles separate according to their size, density and sedimentation properties during rotation.",
+components:["Rotor – holds sample tubes.","Motor – rotates rotor.","Tube holders – secure tubes.","Lid lock – prevents opening during operation.","Speed controller – sets RPM.","Timer – controls duration.","Imbalance detector – detects uneven loading in equipped models."],
+working:"Samples are balanced in the rotor. Rotation creates centrifugal force, causing components to separate according to their sedimentation properties.",
+applications:["Blood sample separation","Laboratory sample preparation","Clinical diagnostics"]
+},
+{
+name:"Suction Machine",type:"box",
+intro:"A suction machine removes fluids, secretions and debris from a patient's airway or surgical field.",
+principle:"A vacuum pump creates negative pressure to draw fluid into a collection container.",
+components:["Vacuum pump – creates suction.","Pressure regulator – adjusts vacuum level.","Pressure gauge – displays vacuum.","Collection jar – stores aspirated fluid.","Tubing – carries fluid.","Bacterial filter – protects pump and environment.","Suction catheter – removes secretions."],
+working:"The pump creates negative pressure. Fluid is drawn through the catheter and tubing into the collection jar.",
+applications:[
+ "Airway secretion removal",
+"Surgical suction",
+"Emergency care"
+]
+},
+{
+name:"Infant Incubator",
+type:"box",
+intro:"An infant incubator provides a controlled thermal environment for premature or low-birth-weight newborns.",
+principle:"It regulates temperature and sometimes humidity and oxygen concentration.",
+components:[
+"Heater – produces heat.",
+"Temperature sensor – measures temperature.",
+"Controller – regulates heating.",
+"Air circulation fan – distributes warm air.",
+"Humidity system – controls humidity.",
+"Access ports – allow patient care.",
+"Display and alarms – show settings and alerts."
+],
+working:"Sensors monitor the incubator environment. The controller adjusts heating and airflow to maintain selected conditions.",
+applications:[
+"Premature infant care",
+"Low birth weight newborn care",
+"Neonatal thermal support"
+]
+},
+{
+name:"NIBP Monitor",
+type:"monitor",
+intro:"A non-invasive blood pressure monitor measures blood pressure using an inflatable cuff.",
+principle:"Oscillometric measurement detects cuff pressure oscillations produced by arterial pulsations.",
+components:[
+"Cuff – compresses the artery.",
+"Air pump – inflates cuff.",
+"Valve – releases air.",
+"Pressure sensor – measures cuff pressure.",
+"Processor – analyses oscillations.",
+"Display – shows systolic, diastolic and mean pressure."
+],
+working:"The cuff inflates and then deflates gradually. The pressure sensor detects oscillations, which the processor analyses to estimate blood pressure.",
+applications:[
+"Ward monitoring",
+"ICU",
+"Emergency care",
+"Routine blood pressure measurement"
+]
+}
 ];
 
-let current=0,rotation=true,explodeOn=false,threeReady=false,scene,camera,renderer,modelGroup,animId=0,angle=0;
-const $=id=>document.getElementById(id);
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function renderList(filter=''){ $('list').innerHTML=''; data.forEach((d,i)=>{if(!d.name.toLowerCase().includes(filter.toLowerCase())&&!d.cat.toLowerCase().includes(filter.toLowerCase()))return;let b=document.createElement('button');b.className='eq'+(i===current?' active':'');b.innerHTML=`<span>${d.icon}</span>${esc(d.name)}<small style="display:block;margin-left:34px">${esc(d.cat)}</small>`;b.onclick=()=>selectEquipment(i);$('list').appendChild(b);});}
-function selectEquipment(i){current=i;const d=data[i];$('title').textContent=d.name;$('category').textContent=d.cat;$('desc').textContent=d.desc;$('ta').textContent=d.ta;$('principle').textContent=d.principle;$('pta').textContent=d.pta;$('use').textContent=d.use;
-$('rangeLabel').textContent=d.label;$('range').min=d.min;$('range').max=d.max;$('range').step=d.min<1?0.1:1;$('range').value=d.val;updateReading();$('parts').innerHTML='';$('modelParts').innerHTML='';
-d.parts.forEach((p,j)=>{let el=document.createElement('div');el.className='part';el.innerHTML=`<button type="button"><b>${j+1}. ${esc(p[0])}</b><br><span class="muted">Tap to learn more</span></button>`;el.querySelector('button').onclick=()=>{$('detail').innerHTML='<b>'+esc(p[0])+'</b><br>'+esc(p[1])+'<br><br><span class="muted">'+esc(d.name)+' component explanation (educational overview).</span>';};$('parts').appendChild(el);let mp=document.createElement('div');mp.className='part';mp.innerHTML=`<b>${j+1}. ${esc(p[0])}</b><br><span class="muted">${esc(p[1])}</span>`;$('modelParts').appendChild(mp);});
-$('detail').textContent='Tap a component to learn its function.';$('flowSteps').innerHTML=d.flow.map((s,j)=>`${j?'<i>➜</i>':''}<span>${esc(s)}</span>`).join('');$('flowTa').textContent=d.flow.join(' → ')+' — idhu equipment-oda simplified signal/energy path.';renderList($('search').value);buildModel();drawWave();}
-function updateReading(){const d=data[current],v=Number($('range').value);$('reading').textContent=v+' '+d.unit;$('simText').textContent=`Illustrative ${d.label.toLowerCase()} value is ${v} ${d.unit}. This slider is for learning only, not a clinical setting.`;}
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));['lab','interview','quiz','about'].forEach(p=>$('page-'+p).classList.toggle('hidden',p!==b.dataset.page));if(b.dataset.page==='quiz')showQuestion();});
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='model')resizeModel();if(b.dataset.tab==='simulation')drawWave();});
-$('search').addEventListener('input',e=>renderList(e.target.value));$('range').addEventListener('input',updateReading);
-function makeMat(color,metal=false){return new THREE.MeshStandardMaterial({color,metalness:metal?0.55:0.15,roughness:metal?0.32:0.55});}
-function addBox(g,x,y,z,w,h,d,color,metal=false){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),makeMat(color,metal));m.position.set(x,y,z);g.add(m);return m;}
-function buildModel(){
- if(!threeReady){drawFallback();return;}
- if(modelGroup)scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);
- const body=addBox(modelGroup,0,0,0,2.4,1.55,0.72,0x9bb8c8,true);
- addBox(modelGroup,0,0.12,0.39,1.8,0.95,0.035,0x10283e);
- addBox(modelGroup,0,0.12,0.415,1.65,0.78,0.025,0x071525);
- // bright screen and controls make the model recognizably medical equipment
- addBox(modelGroup,-0.48,0.18,0.44,0.78,0.48,0.018,0x123f57);
- for(let k=0;k<5;k++){let dot=new THREE.Mesh(new THREE.SphereGeometry(0.055,16,12),makeMat([0x43d8e8,0x54dfad,0xffd479][k%3]));dot.position.set(0.25+(k%3)*0.19,-0.25-Math.floor(k/3)*0.16,0.47);modelGroup.add(dot);}
- addBox(modelGroup,0,-0.86,0,1.2,0.12,0.55,0x55758a,true);
- // equipment-specific accessories
- if(data[current].type==='heart'||data[current].type==='pulse'){for(let k=0;k<3;k++){let cable=new THREE.Mesh(new THREE.TorusGeometry(0.28+k*0.1,0.018,8,40,Math.PI),makeMat(0x43d8e8));cable.position.set(-0.75+k*0.75,-1.05,0.05);modelGroup.add(cable);}}
- if(data[current].type==='vent'){addBox(modelGroup,1.35,0.1,0,0.38,1.45,0.65,0x5b8196,true);for(let k=0;k<4;k++)addBox(modelGroup,1.35,0.55-k*.28,.34,.22,.09,.03,0x43d8e8);}
- if(data[current].type==='generic'){for(let k=0;k<3;k++)addBox(modelGroup,-.65+k*.65,-.92,.2,.24,.12,.25,0x43d8e8);}
- if(explodeOn){modelGroup.children.forEach((o,k)=>{if(k>2)o.position.y+=((k%2)?1:-1)*.35;});}
- modelGroup.rotation.y=angle;
+let selected=0;
+let scene,camera,renderer,model,drag=false,lastX=0,lastY=0;
+const list=document.getElementById("equipmentList");
+
+function renderList(filter=""){
+list.innerHTML="";
+data.forEach((e,i)=>{
+if(!e.name.toLowerCase().includes(filter.toLowerCase()))return;
+let b=document.createElement("button");
+b.className="equipment"+(i===selected?" active":"");
+b.textContent=e.name;
+b.onclick=()=>selectEquipment(i);
+list.appendChild(b);
+});
 }
-function initThree(){
- if(!window.THREE){$('modelStatus').textContent='2D interactive model (offline fallback) • Drag to rotate';drawFallback();return;}
- try{const canvas=$('model3d');renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(3.4,2.5,4.6);camera.lookAt(0,0,0);scene.add(new THREE.HemisphereLight(0xdaf6ff,0x18334b,2));let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);let floor=new THREE.Mesh(new THREE.CircleGeometry(2.5,48),new THREE.MeshStandardMaterial({color:0x12334d,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.1;scene.add(floor);threeReady=true;resizeModel();buildModel();$('modelStatus').textContent='Interactive 3D model • Drag to rotate • scroll/pinch to zoom';animate3D();}catch(e){threeReady=false;$('modelStatus').textContent='2D interactive model fallback • Drag to rotate';drawFallback();}
+
+function searchEquipment(){
+renderList(document.getElementById("search").value);
 }
-function resizeModel(){const stage=$('modelStage'),w=stage.clientWidth,h=stage.clientHeight;if(threeReady&&renderer){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}else drawFallback();}
-function animate3D(){if(!threeReady)return;animId=requestAnimationFrame(animate3D);if(rotation&&modelGroup)modelGroup.rotation.y+=0.006;renderer.render(scene,camera);}
-function drawFallback(){const c=$('model3d'),r=c.getBoundingClientRect(),w=Math.max(300,r.width),h=Math.max(260,r.height);c.width=w*devicePixelRatio;c.height=h*devicePixelRatio;let x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);x.clearRect(0,0,w,h);let cx=w/2,cy=h/2,rot=angle;x.save();x.translate(cx,cy);x.rotate(Math.sin(rot)*.12);x.fillStyle='#55758a';x.beginPath();x.roundRect(-105,-65,210,140,18);x.fill();x.fillStyle='#071525';x.fillRect(-80,-48,125,82);x.fillStyle='#123f57';x.fillRect(-74,-42,113,70);x.strokeStyle='#43d8e8';x.lineWidth=3;x.beginPath();for(let i=0;i<100;i++){let px=-68+i*1.05,py=0;if(i%25>7&&i%25<12)py=-20;else if(i%25===12)py=20;x.lineTo(px,py);}x.stroke();for(let k=0;k<4;k++){x.fillStyle=['#43d8e8','#54dfad','#ffd479','#43d8e8'][k];x.beginPath();x.arc(58+(k%2)*22, -35+Math.floor(k/2)*28,6,0,Math.PI*2);x.fill();}x.fillStyle='#55758a';x.fillRect(-55,78,110,13);x.restore();}
-let drag=false,lastX=0;
-$('model3d').addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;$('model3d').setPointerCapture(e.pointerId);});
-$('model3d').addEventListener('pointermove',e=>{if(!drag)return;angle+=(e.clientX-lastX)*.012;lastX=e.clientX;if(modelGroup)modelGroup.rotation.y=angle;else drawFallback();});
-$('model3d').addEventListener('pointerup',()=>drag=false);$('model3d').addEventListener('pointercancel',()=>drag=false);
-$('model3d').addEventListener('wheel',e=>{if(threeReady){camera.position.multiplyScalar(e.deltaY>0?1.08:.92);camera.position.clampLength(2.8,8);}}, {passive:true});
-$('explode').onclick=()=>{explodeOn=!explodeOn;$('explode').textContent=explodeOn?'Hide exploded view':'Explore internal components';buildModel();};
-$('rotate').onclick=()=>{rotation=!rotation;$('rotate').textContent=rotation?'Pause rotation':'Resume rotation';};
-$('resetView').onclick=()=>{angle=0;if(camera){camera.position.set(3.4,2.5,4.6);camera.lookAt(0,0,0);}buildModel();};
-let waveOn=true,waveT=0,waveFrame;
-function drawWave(){const c=$('wave'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#183a50';ctx.lineWidth=1;for(let y=25;y<h;y+=35){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.strokeStyle='#43d8e8';ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<w;x++){let y=h/2+Math.sin((x+waveT)*.035)*8;if(data[current].type==='heart'){let q=(x+waveT*2)%140;y=h/2;if(q>12&&q<35)y-=Math.sin((q-12)/23*Math.PI)*12;if(q>=35&&q<42)y+=Math.sin((q-35)/7*Math.PI)*48;if(q>=42&&q<50)y-=Math.sin((q-42)/8*Math.PI)*13;if(q>75&&q<115)y-=Math.sin((q-75)/40*Math.PI)*18;}else if(data[current].type==='pulse'){y=h/2+Math.sin((x+waveT)*.06)*24;}else if(data[current].type==='pressure'){y=h/2+Math.sin((x+waveT)*.025)*Math.sin((x+waveT)*.006)*42;}else if(data[current].type==='vent'){let q=(x+waveT)%170;y=h/2+(q<100?-Math.sin(q/100*Math.PI)*48:Math.sin((q-100)/70*Math.PI)*10);}ctx.lineTo(x,y);}ctx.stroke();waveT+=waveOn?2:0;waveFrame=requestAnimationFrame(drawWave);}
-$('waveToggle').onclick=()=>{waveOn=!waveOn;$('waveToggle').textContent=waveOn?'Pause waveform':'Resume waveform';};
-const interviews=[
-['What is the function of an ECG machine?','It records the electrical activity of the heart through electrodes.','Heart-oda electrical activity-ah electrodes moolama record pannum.'],
-['What is the principle of a pulse oximeter?','It uses red and infrared light absorption to estimate oxygen saturation.','Red and IR light absorption difference use panni SpO₂ estimate pannum.'],
-['What is preventive maintenance?','Planned inspection and servicing to reduce unexpected equipment failure.','Equipment failure varama irukka planned checking and servicing pannurathu.'],
-['Why is earthing important in medical equipment?','It provides a safe path for fault current and helps reduce electric shock risk.','Fault current safe-ah ground-ku pogavum shock risk reduce pannavum earthing help pannum.'],
-['What does an infusion pump do?','It delivers fluids or medication at a controlled programmed rate.','Fluid or medicine-ah set panna rate-la deliver pannum.'],
-['What is the function of a ventilator?','It supports or controls ventilation by delivering regulated gas flow and pressure.','Patient breathing-ku controlled gas flow and pressure provide pannum.'],
-['What is the purpose of an autoclave?','It sterilizes compatible items using saturated steam under pressure in a validated cycle.','Pressure steam use panni compatible items sterilize pannum.'],
-['What is the principle of an ultrasound transducer?','Piezoelectric elements convert electrical energy to ultrasound and returning echoes back to electrical signals.','Piezoelectric crystal electrical energy-ah sound-ah, echo-va electrical signal-ah convert pannum.'],
-['What is MRI SAR?','Specific Absorption Rate is the rate at which RF energy is absorbed by the body, expressed in W/kg.','RF energy body absorb pannura rate-thaan SAR; W/kg-la express pannuvanga.'],
-['What is the purpose of a defibrillator?','It delivers a controlled electrical shock for selected shockable cardiac rhythms.','Selected shockable rhythm-ku controlled electrical shock deliver pannum.'],
-['What is calibration?','Comparison with a known reference to check measurement accuracy and apply corrections when required.','Known standard-oda compare panni reading accuracy check pannurathu.'],
-['What should you do when equipment gives an alarm?','Check the displayed alarm and patient safety first; follow the manufacturer instructions and escalate appropriately.','First patient safety check pannanum; alarm message paathu SOP and senior guidance follow pannanum.']
+
+function selectEquipment(i){
+selected=i;
+renderList(document.getElementById("search").value);
+
+let e=data[i];
+
+document.getElementById("equipmentName").textContent=e.name;
+
+document.getElementById("overview").innerHTML=`
+<h2>Overview</h2>
+<p>${e.intro}</p>
+<h3>Basic Principle</h3>
+<p>${e.principle}</p>`;
+
+document.getElementById("components").innerHTML=`
+<h2>Internal Components</h2>`+
+e.components.map((c,n)=>`
+<div class="card">
+<b>Component ${n+1}</b>
+<p>${c}</p>
+</div>`).join("");
+
+document.getElementById("working").innerHTML=`
+<h2>Working Principle</h2>
+<p>${e.working}</p>`;
+
+document.getElementById("applications").innerHTML=`
+<h2>Clinical Applications</h2>
+<ul>${e.applications.map(a=>`<li>${a}</li>`).join("")}</ul>`;
+
+create3D(e.type);
+}
+
+function showTab(id,btn){
+document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+btn.classList.add("active");
+}
+
+function showPage(id,btn){
+document.getElementById("lab").style.display=id==="lab"?"block":"none";
+document.getElementById("interview").style.display=id==="interview"?"block":"none";
+document.getElementById("quiz").style.display=id==="quiz"?"block":"none";
+
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+btn.classList.add("active");
+}
+
+// 3D MODEL GENERATOR
+
+function create3D(type){
+
+const box=document.getElementById("viewer");
+
+if(renderer){
+renderer.dispose();
+box.innerHTML="";
+}
+
+scene=new THREE.Scene();
+scene.background=new THREE.Color(0x07101f);
+
+camera=new THREE.PerspectiveCamera(
+45,
+box.clientWidth/box.clientHeight,
+0.1,
+100
+);
+
+camera.position.set(4,3,6);
+
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(box.clientWidth,box.clientHeight);
+box.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x26334b,2));
+
+let light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(4,5,5);
+scene.add(light);
+
+model=new THREE.Group();
+scene.add(model);
+
+const mat=new THREE.MeshStandardMaterial({
+color:0x39c8e9,
+metalness:.35,
+roughness:.35
+});
+
+const dark=new THREE.MeshStandardMaterial({
+color:0x263b5b,
+metalness:.2,
+roughness:.5
+});
+
+function cube(x,y,z,sx,sy,sz,m=mat){
+let o=new THREE.Mesh(
+new THREE.BoxGeometry(sx,sy,sz),m
+);
+o.position.set(x,y,z);
+model.add(o);
+return o;
+}
+
+function cylinder(x,y,z,r1,r2,h,m=mat){
+let o=new THREE.Mesh(
+new THREE.CylinderGeometry(r1,r2,h,32),m
+);
+o.position.set(x,y,z);
+model.add(o);
+return o;
+}
+
+if(type==="monitor"){
+
+cube(0,0,0,2.2,1.6,.35,dark);
+
+cube(0,.15,.2,1.65,1.05,.04,
+new THREE.MeshStandardMaterial({
+color:0x061a29,
+emissive:0x003b49
+}));
+
+for(let i=0;i<3;i++){
+cube(-.5,.35-i*.28,.24,1.2,.025,.02,
+new THREE.MeshStandardMaterial({
+color:0x00ff9d,
+emissive:0x007744
+}));
+}
+
+cylinder(0,-1,0,.55,.55,.12,dark);
+cube(0,-.65,0,.25,.6,.25,dark);
+
+}else if(type==="gantry"){
+
+cylinder(0,0,0,1.5,1.5,.55,dark);
+cylinder(0,0,.31,1.1,1.1,.08,mat);
+cylinder(0,0,-.31,1.1,1.1,.08,mat);
+
+cube(0,-1.35,0,3,.2,2,dark);
+cube(0,-1.05,0,2.6,.15,.6,mat);
+
+}else{
+
+cube(0,0,0,2.1,2.1,1.2,dark);
+
+cube(0,.35,.62,1.5,.9,.04,
+new THREE.MeshStandardMaterial({
+color:0x06202c,
+emissive:0x00455a
+}));
+
+for(let i=0;i<3;i++){
+cube(-.4,.55-i*.25,.66,.9,.025,.025,
+new THREE.MeshStandardMaterial({
+color:0x00ffb0,
+emissive:0x007744
+}));
+}
+
+cube(0,-1.2,0,1.3,.25,1,dark);
+}
+
+const floor=new THREE.Mesh(
+new THREE.CircleGeometry(2.5,48),
+new THREE.MeshStandardMaterial({color:0x172c47})
+);
+
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-1.36;
+scene.add(floor);
+
+function animate(){
+requestAnimationFrame(animate);
+
+if(model&&!drag){
+model.rotation.y+=.003;
+}
+
+renderer.render(scene,camera);
+}
+
+animate();
+}
+
+// INTERVIEW QUESTIONS
+
+const questions=[
+["What is the principle of ECG?","It records electrical activity of the heart using skin electrodes."],
+["What is SpO2?","Peripheral oxygen saturation estimated by pulse oximetry."],
+["What is the function of a ventilator?","It supports or controls breathing."],
+["What is the principle of an autoclave?","Sterilization using saturated steam under pressure."],
+["What is the function of a defibrillator?","It delivers a controlled electrical shock for certain dangerous arrhythmias."],
+["What is the principle of ultrasound?","It uses reflected high-frequency sound waves."],
+["What is the function of a dialyzer?","It removes waste and excess fluid from blood during dialysis."],
+["What is the principle of CT?","X-ray projections are reconstructed into cross-sectional images."]
 ];
-$('interviewList').innerHTML=interviews.map((q,i)=>`<div class="qa"><b>Q${i+1}. ${esc(q[0])}</b><p>${esc(q[1])}</p><p class="muted">${esc(q[2])}</p></div>`).join('');
+
+document.getElementById("questions").innerHTML=
+questions.map((q,i)=>`
+<div class="card">
+<b>${i+1}. ${q[0]}</b>
+<p>${q[1]}</p>
+</div>`).join("");
+
+// QUIZ
+
 const quiz=[
-{q:'Which device records the electrical activity of the heart?',o:['ECG machine','Autoclave','Centrifuge','Suction unit'],a:0,e:'ECG electrodes detect cardiac electrical potentials.'},
-{q:'Which light sources are commonly used in pulse oximetry?',o:['UV and green','Red and infrared','X-ray and gamma','Blue and yellow'],a:1,e:'Red and infrared light absorption is used to estimate SpO₂.'},
-{q:'Which part of an autoclave contains the load?',o:['Photodetector','Chamber','Transducer','Rotor'],a:1,e:'The chamber holds the items being sterilized.'},
-{q:'Which component stores energy in a defibrillator?',o:['Capacitor','Cuff','Cuvette','Filter'],a:0,e:'A capacitor stores electrical energy for the controlled output pulse.'},
-{q:'Which imaging modality uses a strong magnetic field and RF pulses?',o:['X-ray','CT','MRI','Ultrasound'],a:2,e:'MRI uses magnetic fields, gradients and RF pulses.'},
-{q:'What does a centrifuge use to separate samples?',o:['Sound reflection','Centrifugal force','RF heating','Light absorption'],a:1,e:'Rotation produces centrifugal acceleration that separates sample components.'},
-{q:'Which device delivers fluid at a programmed rate?',o:['Infusion pump','EEG','Autoclave','X-ray tube'],a:0,e:'An infusion pump controls fluid delivery rate.'},
-{q:'What is the main sensing principle in conventional ultrasound imaging?',o:['Echo reception','Steam pressure','Electrical impedance only','Magnetic resonance'],a:0,e:'The transducer receives echoes reflected from tissue boundaries.'},
-{q:'Which part of an X-ray system limits the beam?',o:['Collimator','Vaporizer','Rotor','Dialyzer'],a:0,e:'The collimator restricts the X-ray field.'},
-{q:'What does a ventilator regulate?',o:['Gas flow and pressure','Only room temperature','Blood glucose','Rotor speed'],a:0,e:'Ventilators regulate respiratory delivery variables such as flow, pressure, volume and timing.'}
+{q:"Which device records heart electrical activity?",o:["ECG","MRI","Autoclave","Suction"],a:0},
+{q:"Which device measures SpO2?",o:["Ventilator","Pulse Oximeter","CT","Dialysis"],a:1},
+{q:"Which device uses steam under pressure?",o:["ECG","Defibrillator","Autoclave","EEG"],a:2},
+{q:"Which imaging device uses magnetic fields?",o:["MRI","X-Ray","CT","Ultrasound"],a:0},
+{q:"Which device supports breathing?",o:["Centrifuge","Ventilator","Autoclave","ECG"],a:1}
 ];
-let qi=0,points=0,answered=false;
-function showQuestion(){if(!$('question'))return;answered=false;$('quizResult').classList.add('hidden');let q=quiz[qi];$('progress').textContent=`Question ${qi+1} / ${quiz.length}`;$('score').textContent='Score: '+points;$('question').textContent=q.q;$('feedback').textContent='';$('options').innerHTML='';q.o.forEach((op,i)=>{let b=document.createElement('button');b.className='quizopt';b.textContent=String.fromCharCode(65+i)+'. '+op;b.onclick=()=>answer(i,b);$('options').appendChild(b);});$('next').textContent=qi===quiz.length-1?'See result →':'Next question →';}
-function answer(i,btn){if(answered)return;answered=true;let q=quiz[qi],buttons=[...$('options').children];buttons.forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add('correct');if(j===i&&i!==q.a)b.classList.add('wrong');});if(i===q.a){points++;$('feedback').textContent='Correct! '+q.e;}else{$('feedback').textContent='Not quite. Correct answer: '+q.o[q.a]+'. '+q.e;}$('score').textContent='Score: '+points;}
-$('next').onclick=()=>{if(!answered){$('feedback').textContent='Choose an answer first.';return;}if(qi<quiz.length-1){qi++;showQuestion();}else{$('progress').textContent='Quiz completed';$('question').textContent='Well done for completing the quiz!';$('options').innerHTML='';$('quizResult').classList.remove('hidden');$('finalScore').textContent=points+' / '+quiz.length;$('finalMessage').textContent=points>=8?'Excellent work! Keep practising.':points>=5?'Good effort! Revise the explanations and try again.':'Keep learning — you can improve with practice.';$('next').textContent='Quiz completed';$('next').disabled=true;}};
-$('restart').onclick=()=>{qi=0;points=0;$('next').disabled=false;showQuestion();};
-window.addEventListener('resize',()=>{if($('model').classList.contains('active'))resizeModel();});
-renderList();selectEquipment(0);initThree();showQuestion();drawWave();
+
+let qi=0;
+let score=0;
+
+function loadQuiz(){
+
+if(qi>=quiz.length){
+
+document.getElementById("quizArea").innerHTML=`
+<h3>Quiz Completed!</h3>
+<h2>Your Score: ${score}/${quiz.length}</h2>
+<button class="btn" onclick="qi=0;score=0;loadQuiz()">Restart</button>`;
+
+return;
+}
+
+let q=quiz[qi];
+
+document.getElementById("quizArea").innerHTML=`
+<h3>Question ${qi+1}/${quiz.length}</h3>
+<p>${q.q}</p>`+
+q.o.map((v,i)=>`
+<button class="equipment" onclick="answer(${i})">${v}</button>
+`).join("");
+}
+
+function answer(i){
+if(i===quiz[qi].a)score++;
+qi++;
+loadQuiz();
+}
+
+// 3D MODEL ROTATION
+
+const canvas=document.getElementById("viewer");
+
+canvas.addEventListener("pointerdown",e=>{
+drag=true;
+lastX=e.clientX;
+lastY=e.clientY;
+});
+
+window.addEventListener("pointerup",()=>{
+drag=false;
+});
+
+canvas.addEventListener("pointermove",e=>{
+if(!drag||!model)return;
+
+model.rotation.y+=(e.clientX-lastX)*.01;
+model.rotation.x+=(e.clientY-lastY)*.01;
+
+lastX=e.clientX;
+lastY=e.clientY;
+});
+
+// RESPONSIVE RESIZE
+
+window.addEventListener("resize",()=>{
+
+if(renderer&&camera){
+
+let box=document.getElementById("viewer");
+
+camera.aspect=box.clientWidth/box.clientHeight;
+camera.updateProjectionMatrix();
+
+renderer.setSize(
+box.clientWidth,
+box.clientHeight
+);
+}
+
+});
+
+// INITIALIZE
+
+renderList();
+selectEquipment(0);
+loadQuiz();
+
 </script>
-</body></html>
+</body>
+</html>
