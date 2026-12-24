@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ta-Latn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#00796b"><link rel="apple-touch-icon" href="icon-192.png">
+<title>BioMed Equipment Lab</title>
+<meta name="claude:search" content="A Tanglish learning page for biomedical engineering students. Pick a medical device such as ECG, pulse oximeter or ventilator, step through its signal flow, move sliders on a live simulation and answer a quick question.">
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#132530;--mute:#566975;--line:#d5dfe5;--ac:#00796b;--soft:#e0f2ef;--scr:#0d1b20;--tr:#4ee6a8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f171b;--card:#18242a;--ink:#e8f1f4;--mute:#9bb0ba;--line:#2c3d45;--ac:#4cc7b5;--soft:#163b36}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}h1{font-size:1.5rem;margin:0}h2{margin:0 0 4px;font-size:1.25rem}h3{margin:0 0 8px;font-size:1rem}
+p{margin:6px 0}.m{color:var(--mute)}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left}
+button[aria-pressed=true]{background:var(--soft);border-color:var(--ac);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>🩺 BioMed Equipment Lab</h1>
+<p class="m">Oru equipment-a select pannu → epdi work aaguthu-nu paaru → slider-a maathi analyse pannu.</p>
+<style>#nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}</style>
+<div id="nav"></div>
+<section><h2 id="name"></h2><p id="use" class="m"></p><p id="pr"></p></section>
+<style>#v3{width:100%;height:300px;background:var(--scr);border-radius:10px;touch-action:none;overflow:hidden}#v3 canvas{display:block;height:300px;background:none}#parts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#pinfo{background:var(--soft);border-radius:10px;padding:10px}.row{display:block;margin-top:8px}</style>
+<section><h3>3D view – ulla enna irukku?</h3><div id="v3" role="img" aria-label="Rotatable 3D model of the device internals"></div>
+<label class="row">Parts-a pirichu paaru<input type="range" id="ex" min="0" max="100" value="0"></label>
+<label class="row"><input type="checkbox" id="cover"> Outer cover-a moodu</label>
+<div id="parts"></div><div id="pinfo"></div>
+<p class="m"><small>Drag panni rotate pannu, part-a tap pannu. Idhu puriya vekka oru schematic model; real machine-oda exact shape / layout illa.</small></p></section>
+<style>#flow{display:flex;flex-wrap:wrap;gap:6px}#detail{background:var(--soft);border-radius:10px;padding:10px;margin-top:10px}</style>
+<section><h3>Signal flow (ovvoru block-um click pannu)</h3><div id="flow"></div><div id="detail"></div></section>
+<style>canvas{width:100%;height:200px;background:var(--scr);border-radius:10px;display:block}input[type=range]{width:100%;accent-color:var(--ac)}#out{font-weight:600}</style>
+<section><h3>Simulation</h3><canvas id="cv" role="img" aria-label="Device simulation graph"></canvas><p id="axis" class="m"></p><div id="ctl"></div><p id="out"></p><p class="m"><small>Idhu padikkaradhukku mattum oru simplified model. Real patient diagnosis-ku use panna koodadhu.</small></p></section>
+<style>#opts{display:grid;gap:8px}</style>
+<section><h3>Quick quiz</h3><p id="q"></p><div id="opts"></div><p id="fb" aria-live="polite"></p></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// part: [name, info, shape b|c|s|t, size, position, colour, count, step]
+const M={
+ecg:[['Electrodes','Body signal edukkum (machine-ku veliya irukkum).','c',[.35,.15],[-4,-1,0],0xff6b6b,3,[0,.9,0]],['Amplifier board','Instrumentation amplifier: chinna signal-a perusaakkum.','b',[1.6,.2,1.8],[-1.7,-.8,0],0x2e9e5b],['Filter + ADC board','Noise neekki digital-a maathum.','b',[1.6,.2,1.8],[.3,-.8,0],0x3f7fd9],['Battery','Backup power.','b',[1.2,1,1.8],[2.1,-.6,0],0xe0a82e],['Screen','Waveform kaatum.','b',[2.8,1.6,.15],[-.6,.6,-1],0x4ee6a8],['Printer roll','ECG paper.','c',[.5,1.4],[2,.8,0],0xeeeeee]],
+spo2:[['Red + IR LEDs','Finger-kku mela irundhu light anuppum.','s',[.3],[-.5,1.1,0],0xff4444,2,[1,0,0]],['Finger','Light idhu vazhiya pogum.','c',[.65,4.5],[0,0,0],0xe8b08c],['Photodiode','Keezha vandha light-a sense pannum.','b',[1,.25,.8],[0,-1,0],0x8866dd],['Circuit board','Signal process panni SpO2 calculate pannum.','b',[2.4,.15,1.6],[1,-1.45,0],0x2e9e5b],['Display','SpO2 and pulse kaatum.','b',[1.8,.15,1.1],[1,1.5,0],0x4ee6a8]],
+nibp:[['Cuff','Arm-a suthi irukkum bladder.','t',[1,.4],[-3.6,0,0],0x3f7fd9],['Air pump','Cuff-a inflate pannum.','c',[.6,1.4],[-1.3,-.4,0],0xe0a82e],['Valve','Air-a mella release pannum.','b',[.8,.8,.8],[.2,-.6,.7],0xff6b6b],['Pressure sensor','Oscillations-a sense pannum.','b',[.6,.4,.6],[.3,-.7,-.7],0x8866dd],['Microcontroller board','Systolic / diastolic calculate pannum.','b',[1.8,.2,2],[1.8,-.9,0],0x2e9e5b],['Display','Reading kaatum.','b',[2.4,1.4,.15],[.8,.7,-1],0x4ee6a8]],
+defib:[['Battery','Power source.','b',[1.3,1.4,1.8],[-2,-.5,0],0xe0a82e],['HV charger','Voltage-a step up pannum.','b',[1.1,.8,1.4],[-.5,-.8,0],0x3f7fd9],['Capacitor','Energy store pannum periya cylinder.','c',[.7,2],[1,-.2,0],0xbbbbcc],['Switching board','Biphasic discharge control.','b',[1,.2,1.8],[2.3,-.9,0],0x2e9e5b],['Screen','ECG rhythm kaatum.','b',[2.2,1.1,.15],[0,.9,-1],0x4ee6a8],['Paddles','Chest-la vekkardhu.','c',[.55,.4],[-.8,-2.4,1],0xff6b6b,2,[1.8,0,0]]],
+vent:[['Gas inlet / O2 mixer','Air + oxygen mix pannum.','c',[.45,1.6],[-2.2,-.2,0],0x3f7fd9],['Inspiratory valve','Flow control.','b',[.8,.8,.8],[-.9,-.6,0],0xff6b6b],['Humidifier','Gas-ku eerappadham serkkum.','c',[.6,1],[.5,-.7,.5],0x66ccee],['Flow + pressure sensors','Breath-a monitor pannum.','b',[.6,.4,.6],[.5,.4,-.3],0x8866dd],['Exhalation valve + PEEP','Breath out control.','b',[.8,.8,.8],[1.9,-.6,0],0xe0a82e],['Control screen','Settings and waveforms.','b',[2.6,1.4,.15],[.2,1.6,-.8],0x4ee6a8],['Patient tubes','Patient-kku pogum / varum.','c',[.18,3],[.5,-2.2,0],0xdddddd,2,[1,0,0]]],
+pump:[['Fluid bag','Drug / saline.','b',[1.3,1.8,.6],[-1.6,2.8,0],0x66ccee],['IV tube','Fluid pogum vazhi.','c',[.1,4.5],[-1.6,-.4,.6],0xdddddd],['Peristaltic fingers','Tube-a sequence-a amukkum.','b',[.6,.25,.6],[-1.1,-.9,.6],0xff6b6b,5,[0,.4,0]],['Motor','Fingers-a ottum.','c',[.6,1.2],[.3,0,-.2],0xe0a82e],['Control board','Rate set, alarm control.','b',[1.5,.2,1.6],[1.7,-1,0],0x2e9e5b],['Display','mL/hour kaatum.','b',[2,1,.15],[1,.9,.9],0x4ee6a8]],
+us:[['Piezoelectric crystals','Probe-kulla irukkum; sound anuppi echo vaangum.','b',[.18,.5,.5],[-3.6,-1.8,0],0xffd166,6,[.25,0,0]],['Probe handle + cable','Crystals-a hold pannum.','c',[.45,2],[-3,-.5,0],0xbbbbcc],['Pulser / receiver board','Pulse anuppum, echo amplify pannum.','b',[1.6,.2,1.8],[-.8,-.9,0],0x2e9e5b],['Processor','Scan conversion.','b',[1.4,.5,1.4],[1.1,-.7,0],0x3f7fd9],['Monitor','B-mode image.','b',[2.6,1.7,.15],[.4,1,-.8],0x4ee6a8]],
+xray:[['Cathode filament','Electrons vidum.','c',[.35,.7],[-1.6,1.5,0],0xff6b6b],['Rotating anode','Tungsten disc; electrons modhi X-ray varum.','c',[.8,.25],[.3,1.5,0],0xbbbbcc],['HV generator','Kilovolt supply.','b',[1.4,1.4,1.4],[2.6,1.3,0],0xe0a82e],['Collimator','Lead shutters; beam area limit.','b',[.7,.25,1.4],[-.15,.2,0],0x777799,2,[1.2,0,0]],['Patient','Bones adhigam absorb pannum.','c',[.55,3],[.45,-1,0],0xe8b08c],['Detector','Image capture pannum.','b',[3.5,.2,2.4],[.4,-2.2,0],0x4ee6a8]]};
+// extra: [..., count, step, explodeOffset]
+Object.assign(M,{
+monitor:[['ECG module','Heart signal process.','b',[1,.2,1.6],[-2,-.8,0],0x2e9e5b],['SpO2 module','Oxygen saturation.','b',[1,.2,1.6],[-.7,-.8,0],0xff6b6b],['NIBP pump','Cuff inflate.','c',[.4,1],[.6,-.7,0],0xe0a82e],['Main processor','Data + alarms.','b',[1.2,.2,1.6],[1.9,-.8,0],0x3f7fd9],['Screen','Vitals display.','b',[4.2,2,.15],[0,.7,1],0x4ee6a8],['Alarm speaker','Warning sound.','c',[.35,.3],[2.3,-.2,-.8],0x8866dd]],
+syringe:[['Syringe barrel','Drug irukkum.','c',[.55,2.8],[-.9,1,.3],0x66ccee,1,[0,0,0],[0,0,0],[0,0,1.57]],['Plunger + pusher','Munnaadi thallum.','b',[.3,1.4,1],[.7,1,.3],0xff6b6b],['Lead screw','Rotation → linear motion.','c',[.14,3.6],[.3,-.2,.3],0xbbbbcc,1,[0,0,0],[0,0,0],[0,0,1.57]],['Stepper motor','Screw-a suthum.','b',[.8,.8,.8],[2.3,-.2,.3],0xe0a82e],['Control board','Rate control.','b',[2.4,.15,1.6],[-.3,-1.3,0],0x2e9e5b],['Display + keys','Rate set.','b',[1.8,.8,.15],[-1.4,-.3,1.2],0x4ee6a8]],
+anes:[['Gas cylinders','O2 / N2O backup.','c',[.45,2.6],[-2.3,-.4,-.6],0x3f7fd9,2,[.95,0,0]],['Flowmeters','Gas flow set.','c',[.13,1.4],[-1.8,1.4,.6],0x66ccee,3,[.35,0,0]],['Vaporiser','Anaesthetic agent.','b',[.8,1,.8],[-.2,1,.6],0xe0a82e],['CO2 absorber','Soda lime canister.','c',[.55,1.2],[1.2,0,.6],0xeeeeee],['Ventilator bellows','Breath kudukkum.','c',[.5,1.3],[2.3,.4,-.3],0x8866dd],['Monitor','Gas and vitals.','b',[2,1.2,.15],[1.4,2,-.4],0x4ee6a8],['Breathing tubes','Patient-kku.','c',[.14,2.4],[1.4,-1.5,1],0xdddddd,2,[.6,0,0]]],
+ct:[['Rotating gantry','Tube + detector-a sumandhu suthum.','t',[2.1,.25],[0,0,0],0x777799,1,[0,0,0],[0,0,-1.5]],['X-ray tube','Beam source.','b',[1,.6,.7],[0,1.9,.3],0xff6b6b],['Detector array','Edhir pakkam.','b',[2,.3,.7],[0,-1.9,.3],0x4ee6a8],['Patient table','Ulla nagarum.','b',[1.1,.2,5],[0,-.8,0],0x3f7fd9],['Patient','Scan aagubavar.','c',[.4,3.6],[0,-.3,0],0xe8b08c,1,[0,0,0],[0,0,0],[1.57,0,0]],['Computer','Image reconstruction.','b',[.9,1.4,.9],[3.6,-1.4,0],0xe0a82e]],
+mri:[['Main magnet','Superconducting coil.','t',[2.3,.4],[0,0,0],0xbbbbcc,1,[0,0,0],[0,0,-3]],['Gradient coils','Position encoding.','t',[1.65,.18],[0,0,0],0xe0a82e,1,[0,0,0],[0,0,0]],['RF coil','Pulse anuppi signal vaangum.','t',[1.2,.11],[0,0,0],0xff6b6b,1,[0,0,0],[0,0,2.5]],['Patient table','Bore-kulla pogum.','b',[1,.2,5],[0,-.8,0],0x3f7fd9],['Patient','Scan aagubavar.','c',[.38,3.6],[0,-.35,0],0xe8b08c,1,[0,0,0],[0,0,0],[1.57,0,0]],['Computer + RF amplifier','Image processing.','b',[.9,1.6,1],[3.8,-1.3,0],0x2e9e5b]],
+hema:[['Sample probe','Blood aspirate.','c',[.09,1.6],[-2.1,.2,1],0xbbbbcc],['Reagent bottles','Diluent, lyse.','c',[.4,1.2],[-2,-.9,-.6],0x66ccee,2,[.9,0,0]],['Dilution chamber','Sample mix.','c',[.55,.9],[0,-.4,.5],0xeeeeee],['Aperture unit','Cell counting.','b',[.7,.9,.7],[1.2,-.3,.5],0xff6b6b],['Pump + valves','Fluid movement.','b',[1.4,.6,.8],[1.4,-1.3,-.6],0xe0a82e],['Screen','Report.','b',[2.2,1.3,.15],[.6,1,1],0x4ee6a8]],
+autoclave:[['Chamber','Instruments vekkum pressure vessel.','c',[1.3,3],[0,0,0],0xbbbbcc,1,[0,0,0],[0,1.6,0],[0,0,1.57]],['Instrument tray','Sterilise aaga vendiyadhu.','b',[2.4,.15,1.4],[0,-.3,0],0xe0a82e],['Heating element','Water-a steam-a maathum.','t',[.8,.1],[0,-1.2,0],0xff6b6b,1,[0,0,0],[0,-.8,0],[1.57,0,0]],['Door','Sealed lid.','c',[1.4,.25],[-1.75,0,0],0x777799,1,[0,0,0],[-1.2,0,0],[0,0,1.57]],['Pressure gauge','Pressure kaatum.','c',[.35,.15],[.8,1.55,0],0xeeeeee,1,[0,0,0],[0,.8,0],[1.57,0,0]],['Safety valve','Adhiga pressure release.','c',[.18,.6],[-.5,1.5,0],0x3f7fd9,1,[0,0,0],[0,.8,0]]]});
+let R3,scene,cam,group,shell,items=[],sel=-1;
+function paint(){if(!R3)return;R3.render(scene,cam)}
+function pick(i){sel=i;press('parts',i);const p=M[d.id][i];$('pinfo').textContent=p[0]+': '+p[1];
+items.forEach(m=>{const on=m.userData.i===i;m.material.emissive.setHex(on?0x777777:0);m.material.opacity=on?1:.45;m.material.transparent=!on});paint()}
+function place(){const e=1+ +$('ex').value/100*.8;items.forEach(m=>m.position.copy(m.userData.p).multiplyScalar(e).addScaledVector(m.userData.x,+$('ex').value/100));
+if(shell){shell.visible=!['spo2','xray','ct','mri','autoclave','anes'].includes(d.id)||$('cover').checked;shell.material.opacity=$('cover').checked?1:.1;shell.material.transparent=!$('cover').checked;shell.material.depthWrite=$('cover').checked;shell.position.y=$('cover').checked?0:e*3-3}paint()}
+const SH={spo2:[4,3.6,2.2],xray:[6.6,5.4,3],anes:[6,5,2.6],ct:[5.4,5.4,1.8],mri:[5.8,5.8,3.2],autoclave:[4.2,3.6,3.2],syringe:[6,3.6,2.8]};
+function decorate(m,geo,z,col){m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:0x14252c,transparent:true,opacity:.6})));
+if(col===0x4ee6a8&&z.length===3&&z[2]<.3){const c=document.createElement('canvas');c.width=256;c.height=128;const k=c.getContext('2d');k.fillStyle='#06171c';k.fillRect(0,0,256,128);k.strokeStyle='#4ee6a8';k.lineWidth=3;k.beginPath();for(let x=0;x<256;x++)k[x?'lineTo':'moveTo'](x,80-50*beat((x/90)%1));k.stroke();m.material.map=new THREE.CanvasTexture(c);m.material.color.setHex(0xffffff)}}
+function build3d(){$('parts').textContent='';M[d.id].forEach((p,i)=>btn('parts',p[0],()=>pick(i)));$('ex').value=0;$('cover').checked=false;$('pinfo').textContent='Oru part-a tap pannu.';
+if(!R3)return;scene.remove(group);group=new THREE.Group();group.rotation.set(.4,-.5,0);items=[];
+M[d.id].forEach((p,i)=>{const[,,t,z,pos,col,n=1,st=[0,0,0],ax=[0,0,0],rot]=p;for(let j=0;j<n;j++){
+const geo=t==='b'?new THREE.BoxGeometry(...z):t==='c'?new THREE.CylinderGeometry(z[0],z[0],z[1],32):t==='s'?new THREE.SphereGeometry(z[0],24,16):new THREE.TorusGeometry(z[0],z[1],16,48);
+const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.5,metalness:.2}));
+if(d.id==='spo2'&&p[0]==='Finger')m.rotation.z=Math.PI/2;
+if(rot)m.rotation.set(...rot);decorate(m,geo,z,col);
+m.userData={i,x:new THREE.Vector3(...ax),p:new THREE.Vector3(pos[0]+st[0]*j,pos[1]+st[1]*j,pos[2]+st[2]*j)};items.push(m);group.add(m)}});
+shell=new THREE.Mesh(new THREE.BoxGeometry(...(SH[d.id]||[5.8,3.6,2.8])),new THREE.MeshStandardMaterial({color:0x9fc4d4}));
+group.add(shell);scene.add(group);place()}
+function init3d(){const box=$('v3');try{scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,1,.1,100);R3=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){R3=null;box.textContent='Indha device / browser-la 3D load aagala.';box.style.color='#fff';return}
+group=new THREE.Group();scene.add(new THREE.AmbientLight(0xffffff,.65));const l=new THREE.DirectionalLight(0xffffff,.7);l.position.set(4,6,8);scene.add(l);box.append(R3.domElement);
+const size=()=>{const w=box.clientWidth;R3.setPixelRatio(devicePixelRatio||1);R3.setSize(w,300);cam.aspect=w/300;cam.position.z=Math.max(13,17/cam.aspect);cam.updateProjectionMatrix();paint()};size();addEventListener('resize',size);
+let last,moved=0;const c=R3.domElement;
+c.onpointerdown=e=>{last=[e.clientX,e.clientY];moved=0;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!last)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);group.rotation.y+=dx*.01;group.rotation.x+=dy*.01;last=[e.clientX,e.clientY];paint()};
+c.onpointercancel=()=>last=null;
+c.onpointerup=e=>{last=null;if(moved>6)return;const b=c.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);
+const hit=ray.intersectObjects(items)[0];if(hit)pick(hit.object.userData.i)};
+$('ex').oninput=place;$('cover').onchange=place}
+</script>
+<script>
+const $=i=>document.getElementById(i),g=(x,m,s)=>Math.exp(-(((x-m)/s)**2));
+const beat=p=>.12*g(p,.18,.035)-.12*g(p,.34,.012)+g(p,.37,.014)-.22*g(p,.405,.014)+.28*g(p,.62,.06);
+const D=[
+{id:'ecg',n:'ECG machine',u:'Heart-oda electrical activity-a record pannum.',pr:'Heart muscle depolarise / repolarise aagumbodhu body surface-la sumaar 1 mV voltage varum. Electrodes adha pick pannum.',
+f:[['Electrodes','Ag/AgCl electrodes skin-la irundhu signal edukkum.'],['Instrumentation amp','Chinna signal-a amplify pannum. High CMRR irukkaradhaala common noise cancel aagum.'],['Filters','Sumaar 0.05–150 Hz band-pass; 50 Hz notch mains noise-a kuraikkum.'],['ADC','Analog signal-a digital-a maathum.'],['Display','P, QRS, T waves screen / paper-la varum.']],
+s:[['Heart rate (bpm)',40,180,75],['50 Hz noise level',0,10,0]],axis:'X: 4 seconds · Y: voltage',
+y:(x,[h,n])=>beat((x*4*h/60)%1)+n*.012*Math.sin(x*4*50*2*Math.PI),r:[-.4,1.2],o:([h])=>`R-R interval = 60 / ${h} = ${(60/h).toFixed(2)} s`,
+q:['QRS complex edha kaatudhu?',['Ventricular depolarisation','Atrial depolarisation','Ventricular repolarisation'],0]},
+{id:'spo2',n:'Pulse oximeter',u:'Blood-la oxygen saturation (SpO2) and pulse rate alakkum.',pr:'Oxy-haemoglobin and deoxy-haemoglobin, red (660 nm) and infrared (940 nm) light-a vera vera alavula absorb pannum.',
+f:[['LEDs','Red and IR LED maathi maathi on aagum.'],['Finger','Arterial pulse-aala absorption maarum (AC); tissue constant part (DC).'],['Photodiode','Finger vazhiya vandha light-a current-a maathum.'],['Processor','R = (AC/DC)red ÷ (AC/DC)IR calculate pannum.'],['Display','Calibration table vechu SpO2 kaatum.']],
+s:[['Ratio R (×100)',40,160,52]],axis:'Pulse waveform: R maarum bodhu red wave height maarum (mela IR reference)',
+y:(x,[R])=>{const p=(x*4)%1;return g(p,.25,.1)+.35*g(p,.55,.12)},y2:(x,v)=>{const p=(x*4)%1;return (g(p,.25,.1)+.35*g(p,.55,.12))*v[0]/100},r:[-.1,1.8],
+o:([R])=>`SpO2 ≈ 110 − 25 × ${(R/100).toFixed(2)} = ${Math.min(100,110-25*R/100).toFixed(0)}% (example formula; real device-la calibration curve)`,
+q:['R value adhigamaana SpO2 enna aagum?',['Koraiyum','Koodum','Maaraadhu'],0]},
+{id:'nibp',n:'BP monitor (NIBP)',u:'Cuff vechu blood pressure alakkum.',pr:'Oscillometric method: cuff pressure mella koraiyum bodhu artery pulsation cuff-la chinna oscillations undaakkum. Peak oscillation = Mean Arterial Pressure.',
+f:[['Pump','Cuff-a systolic-ku mela inflate pannum.'],['Bleed valve','Pressure-a step-by-step release pannum.'],['Pressure sensor','Cuff pressure + oscillations-a sense pannum.'],['Filter','Chinna oscillation-a thaniya pirikkum.'],['Algorithm','MAP kandupidichu, ratios vechu systolic / diastolic estimate pannum.']],
+s:[['Cuff pressure (mmHg)',40,180,93]],axis:'Cuff deflate aagum bodhu oscillation envelope (left 180 → right 40 mmHg). Vertical line = slider',
+y:x=>{const P=180-140*x;return g(P,93,30)*Math.sin(x*180)},r:[-1.2,1.2],mark:([P])=>(180-P)/140,
+o:([P])=>`Oscillation strength = ${(100*g(P,93,30)).toFixed(0)}% (indha example-la MAP = 93)`,
+q:['Maximum oscillation varum pressure edhu?',['Mean arterial pressure','Systolic','Diastolic'],0]},
+{id:'defib',n:'Defibrillator',u:'Ventricular fibrillation maari ulla dangerous rhythm-a shock kuduthu reset pannum.',pr:'Capacitor-la energy store panni, konja milliseconds-la heart vazhiya discharge pannum. E = ½CV².',
+f:[['Battery','Power source.'],['HV charger','Low DC voltage-a kilovolt range-ku step up pannum.'],['Capacitor','Energy store pannum.'],['Switching circuit','Biphasic waveform: current direction naduvula reverse aagum.'],['Paddles / pads','Chest vazhiya current deliver pannum.']],
+s:[['Capacitor voltage (V)',500,2200,1600]],axis:'Simplified biphasic shock waveform',
+y:(x,[V])=>{const a=V/2200;return x<.1||x>.75?0:x<.45?a*Math.exp(-(x-.1)*2.5):-.6*a*Math.exp(-(x-.45)*2.5)},r:[-1,1.2],
+o:([V])=>`E = ½ × 150 µF × ${V}² = ${(.5*150e-6*V*V).toFixed(0)} J (stored energy)`,
+q:['Voltage double aana stored energy?',['4 madangu','2 madangu','Adhe dhaan'],0]},
+{id:'vent',n:'Ventilator',u:'Swaasikka mudiyaadha patient-ku breathing support.',pr:'Positive pressure-la air / oxygen-a lungs-kulla thallum. Exhale passive-a nadakkum.',
+f:[['Gas supply','Air + oxygen mix (FiO2).'],['Inspiratory valve','Flow-a control pannum.'],['Patient circuit','Tubes + humidifier.'],['Sensors','Pressure and flow-a continuous-a measure pannum.'],['Exhalation valve','Breath out + PEEP maintain pannum.']],
+s:[['Tidal volume (mL)',300,700,450],['Breaths per minute',8,30,14]],axis:'Airway pressure, 12 seconds (volume control; R = 10, C = 50 mL/cmH2O, PEEP = 5)',
+y:(x,[V,f])=>{const T=60/f,t=(x*12)%T,Ti=T/3;return t<Ti?5+10*V/1000/Ti+V*t/Ti/50:5+V/50*Math.exp(-(t-Ti)/.5)},r:[0,32],
+o:([V,f])=>`Minute ventilation = ${V} × ${f} = ${(V*f/1000).toFixed(1)} L/min`,
+q:['PEEP enna pannum?',['Exhale mudivula alveoli collapse aagaama vekkum','Heart rate alakkum','Oxygen generate pannum'],0]},
+{id:'pump',n:'Infusion pump',u:'Drug / fluid-a correct rate-la vein-kulla anuppum.',pr:'Peristaltic mechanism: rollers / fingers tube-a amukki fluid-a munnaadi thallum.',
+f:[['Fluid bag','Drug or saline.'],['Motor','Set panna speed-la suthum.'],['Peristaltic unit','Tube-a sequence-a press pannum.'],['Sensors','Air bubble, occlusion detect pannum.'],['Alarm & control','Problem irundha stop panni alarm adikkum.']],
+s:[['Volume (mL)',50,1000,500],['Time (hours)',1,24,4]],axis:'Delivered volume (full width = 24 hours, full height = 1000 mL)',
+y:(x,[V,T])=>Math.min(V,V*x*24/T),r:[0,1050],o:([V,T])=>`Rate = ${V} / ${T} = ${(V/T).toFixed(1)} mL/hour`,
+q:['240 mL-a 3 hours-la kudukka rate?',['80 mL/h','60 mL/h','720 mL/h'],0]},
+{id:'us',n:'Ultrasound scanner',u:'Sound waves vechu organs, fetus images paakalaam.',pr:'Piezoelectric crystal high-frequency sound anuppi echo-va receive pannum. Depth d = c × t / 2.',
+f:[['Pulser','Electrical pulse generate pannum.'],['Transducer','Electrical ↔ sound convert pannum.'],['Tissue','Boundary-la echo reflect aagum.'],['Receiver','Weak echo-va amplify pannum (time gain compensation).'],['Scan converter','Echo strength-a brightness-a maathi image (B-mode).']],
+s:[['Echo return time (µs)',10,200,65]],axis:'A-mode: left pulse, adutha peak = echo (width = 220 µs)',
+y:(x,[t])=>(g(x*220,4,2)+.5*g(x*220,t+4,2.5))*Math.cos(x*500),r:[-1.2,1.2],o:([t])=>`Depth = 1540 × ${t} µs / 2 = ${(.077*t).toFixed(1)} cm`,
+q:['Formula-la 2-aala divide panradhu yen?',['Sound poi thirumbi varudhu','Rendu crystals irukku','Speed paadhi aagum'],0]},
+{id:'xray',n:'X-ray machine',u:'Bones, chest images edukka.',pr:'Cathode electrons high voltage-la vegamaa tungsten anode-la modhum; X-rays varum. Bone adhigam absorb pannuradhaala vellaiyaa theriyum.',
+f:[['HV generator','kV range voltage.'],['Cathode','Filament heat aagi electrons vidum.'],['Anode','Tungsten target-la X-ray produce aagum; perumbaalum heat dhaan.'],['Collimator','Beam area-va limit pannum.'],['Detector','Body vazhiya vandha X-ray-a image-a maathum.']],
+s:[['Tube voltage (kVp)',40,120,70]],axis:'Continuous (bremsstrahlung) spectrum, X: photon energy 0–130 keV (characteristic peaks kaattala)',
+y:(x,[k])=>{const E=x*130;return E<k?(1-Math.exp(-((E/25)**3)))*(k-E)/100:0},r:[0,1],
+o:([k])=>`Max photon energy = ${k} keV · λmin = 1.24 / ${k} = ${(1.24/k).toFixed(4)} nm`,
+q:['kVp koottinaa?',['Penetration adhigamaagum','Penetration koraiyum','Maatram illa'],0]}];
+D.push(
+{id:'monitor',n:'Patient Monitor',u:'ICU / OT-la patient vital signs-a continuous-a kaatum.',pr:'ECG, SpO2, NIBP, temperature, respiration modules-oda data-va ore screen-la kaatum; limit thaandinaa alarm.',
+f:[['Sensors','ECG leads, SpO2 probe, BP cuff, temperature probe.'],['Parameter modules','Ovvoru signal-um amplify, filter aagum.'],['Isolation','Patient-a mains supply-la irundhu electrical-a pirichu safe-a vekkum.'],['Processor','Values calculate panni limits check pannum.'],['Display + alarm','Waveforms, numbers, alarm.']],
+s:[['Heart rate (bpm)',40,180,80],['High HR alarm limit',90,160,120]],axis:'4 seconds',leg:'blue = ECG, red = SpO2 pleth',
+y:(x,[h])=>beat((x*4*h/60)%1),y2:(x,[h])=>{const p=(x*4*h/60+.6)%1;return .6*g(p,.25,.1)+.2*g(p,.55,.12)-.5},r:[-.7,1.2],o:([h,l])=>h>l?`⚠️ ALARM: HR ${h} > ${l}`:`HR ${h} bpm, limit-kulla irukku`,
+q:['Isolation circuit yen thevai?',['Patient-a electric shock-la irundhu kaapaatha','Screen brightness koota','Battery charge panna'],0]},
+{id:'syringe',n:'Syringe Pump',u:'Romba chinna alavu drug-a accurate-a kudukkum (ICU, neonatal).',pr:'Stepper motor lead screw-a suthum; adhu syringe plunger-a mella, ore speed-la thallum.',
+f:[['Keypad','Rate set pannuvom.'],['Controller','Motor steps calculate pannum.'],['Stepper motor','Chinna steps-la suthum.'],['Lead screw','Rotation-a linear movement-a maathum.'],['Syringe','Plunger thallappattu drug pogum.']],
+s:[['Syringe volume (mL)',10,60,50],['Rate (mL/hour)',1,50,5]],axis:'Syringe-la meedhi volume (full width = 12 hours)',
+y:(x,[V,R])=>Math.max(0,V-R*x*12),r:[0,65],o:([V,R])=>`Theera aagum neram = ${V} / ${R} = ${(V/R).toFixed(1)} hours`,
+q:['Infusion pump-oda compare panna syringe pump edhukku best?',['Chinna volume, romba accurate rate','Periya volume fast-a','Blood pressure alakka'],0]},
+{id:'anes',n:'Anesthesia Machine',u:'Surgery-la oxygen + anaesthetic gas kuduthu patient-a unconscious-a vekkum.',pr:'Gas-a flowmeter-la measure panni, vaporiser-la anaesthetic agent kalandhu, breathing circuit vazhiya kudukkum. CO2 absorber exhaled CO2-va eduthudum.',
+f:[['Gas supply','O2, N2O, air (pipeline / cylinder).'],['Flowmeters','Ovvoru gas flow-um set pannum.'],['Vaporiser','Sevoflurane maari liquid agent-a vapour-a serkkum.'],['Breathing circuit','CO2 absorber + ventilator + patient.'],['Scavenging','Veliya varra waste gas-a safe-a remove pannum.']],
+s:[['O2 flow (L/min)',1,8,3],['N2O flow (L/min)',0,8,3]],axis:'Fresh gas O2 % (x: N2O flow 0 → 8)',
+y:(x,[o])=>100*o/(o+8*x),r:[0,105],mark:([o,n])=>n/8,o:([o,n])=>{const f=100*o/(o+n);return `O2 = ${f.toFixed(0)}%`+(f<25?' ⚠️ Hypoxic mixture! Real machine-la safety link idha thadukkum':'')},
+q:['CO2 absorber-oda velai?',['Exhaled CO2-va remove pannum','Oxygen produce pannum','Vaporiser-a soodakkum'],0]},
+{id:'ct',n:'CT Scanner',u:'Body-oda cross-section (slice) images.',pr:'X-ray tube and detector patient-a suthi rotate aagum; pala angles data-va computer reconstruct pannum.',
+f:[['X-ray tube','Fan-shaped beam.'],['Patient','Tissue-ku etha maari X-ray attenuate aagum.'],['Detector array','Edhir pakkam irundhu intensity alakkum.'],['DAS','Signal-a digital-a maathum.'],['Reconstruction','Filtered back projection / iterative method-la slice image.']],
+s:[['Window level (HU)',-600,400,40],['Window width (HU)',50,2000,400]],axis:'Gray level (keezha black, mela white) vs HU −1000 → +1000',
+y:(x,[L,W])=>Math.max(0,Math.min(1,(2000*x-1000-L+W/2)/W)),r:[-.1,1.1],o:([L,W])=>`${L-W/2} HU-ku keezha black, ${L+W/2} HU-ku mela white. (Water = 0, air = −1000)`,
+q:['Water-oda Hounsfield value?',['0 HU','−1000 HU','+1000 HU'],0]},
+{id:'mri',n:'MRI Scanner',u:'Soft tissue images; X-ray radiation illa.',pr:'Strong magnet-la hydrogen protons align aagum; RF pulse kuduthaa excite aagi, thirumbum bodhu signal vidum.',
+f:[['Main magnet','Superconducting coil, liquid helium-la cool pannuvaanga.'],['Gradient coils','Signal enga irundhu varudhu-nu position encode pannum.'],['RF coil','RF pulse anuppi echo vaangum.'],['Receiver','Weak signal-a amplify pannum.'],['Computer','Fourier transform panni image.']],
+s:[['Field B (×0.1 T)',5,30,15],['T2 (ms)',20,200,80]],axis:'T2 decay signal, 300 ms (oscillation frequency schematic)',
+y:(x,[B,T])=>Math.exp(-x*300/T)*Math.cos(x*B*14),r:[-1.1,1.1],o:([B])=>`Larmor frequency = 42.58 MHz/T × ${(B/10).toFixed(1)} T = ${(4.258*B).toFixed(1)} MHz`,
+q:['MRI edha use pannum?',['Magnetic field + RF waves','X-rays','Ultrasound'],0]},
+{id:'hema',n:'Hematology Analyzer',u:'CBC: RBC, WBC, platelet count, haemoglobin.',pr:'Coulter principle: cell chinna aperture vazhiya pogum bodhu resistance koodi oru pulse varum. Pulse height ∝ cell volume. Hb colorimetry-la.',
+f:[['Sample probe','Blood edukkum.'],['Dilution chamber','Diluent / lysing reagent kalakkum.'],['Aperture','Cell pogum bodhu impedance maarum.'],['Pulse counter','Pulse count = cells; height = size.'],['Report','Counts and histograms.']],
+s:[['RBC (million/µL)',2,7,5],['MCV (fL)',60,120,90]],axis:'Aperture pulses: number ∝ count, height ∝ MCV',
+y:(x,[n,m])=>{let a=0;for(let i=0;i<n*3;i++)a+=g(x,(i+.5)/(n*3),.006);return a*m/120},r:[-.1,1.2],o:([n,m])=>`Haematocrit = RBC × MCV / 10 = ${(n*m/10).toFixed(1)}%`,
+q:['Coulter principle-la pulse height edha kaatum?',['Cell volume','Cell colour','Cell temperature'],0]},
+{id:'autoclave',n:'Autoclave',u:'Surgical instruments-a sterilise pannum.',pr:'Pressure-la saturated steam 100°C-ku mela pogum; microbes-oda proteins denature aagum.',
+f:[['Water + heater','Steam undaakkum.'],['Air removal','Air-a veliya thallum; air irundhaa steam ellaa idathukkum pogaadhu.'],['Sterilise','Set temperature-a set time hold pannum.'],['Exhaust','Steam release.'],['Dry','Load-a ulara vekkum.']],
+s:[['Temperature (°C)',121,134,121]],axis:'Cycle: heat → hold → exhaust (schematic temperature)',
+y:(x,[T])=>x<.3?25+(T-25)*x/.3:x<.7?T:T-(T-40)*(x-.7)/.3,r:[0,145],
+o:([T])=>`Saturated steam gauge pressure ≈ ${((10**(8.14019-1810.94/(244.485+T))-760)*.01934).toFixed(0)} psi. Common hold: 121°C ~15 min, 134°C ~3 min (load-a poruthu maarum)`,
+q:['Autoclave-la air-a yen remove pannanum?',['Steam contact nalla kedaikka','Sound koraikka','Water save panna'],0]});
+const ORDER='ecg monitor spo2 nibp vent defib pump syringe anes xray ct mri us hema autoclave'.split(' ');
+D.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
+D.find(x=>x.id==='nibp').n='Blood Pressure Monitor';D.find(x=>x.id==='ecg').n='ECG Machine';
+let d,v;
+function draw(){const c=$('cv'),w=c.clientWidth,h=200,r=devicePixelRatio||1;c.width=w*r;c.height=h*r;const k=c.getContext('2d');k.scale(r,r);
+const Y=y=>h-10-(y-d.r[0])/(d.r[1]-d.r[0])*(h-20);
+const line=(fn,col)=>{k.strokeStyle=col;k.lineWidth=2;k.beginPath();for(let i=0;i<=w*2;i++){const x=i/(w*2);k[i?'lineTo':'moveTo'](x*w,Y(fn(x,v)))}k.stroke()};
+if(d.y2){line((x,a)=>d.y(x,a)+.0,'#8aa4ff');line(d.y2,'#ff6b6b')}else line(d.y,'#4ee6a8');
+if(d.mark){k.fillStyle='#ffd166';k.fillRect(d.mark(v)*w-1,0,2,h)}
+$('out').textContent=d.o(v)}
+function press(box,i){[...$(box).children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
+const btn=(box,t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;$(box).append(b);return b};
+function show(i,saved){d=D[i];v=saved||d.s.map(s=>s[3]);press('nav',i);
+$('name').textContent=d.n;$('use').textContent=d.u;$('pr').textContent=d.pr;$('axis').textContent=d.axis+(d.y2?' · '+(d.leg||'blue = IR, red = Red'):'');
+$('flow').textContent='';const step=j=>{press('flow',j);$('detail').textContent=d.f[j][1]};
+d.f.forEach((f,j)=>btn('flow',(j+1)+'. '+f[0],()=>step(j)));step(0);
+$('ctl').textContent='';d.s.forEach((s,j)=>{const l=document.createElement('label'),t=document.createElement('span'),n=document.createElement('input');
+n.type='range';n.min=s[1];n.max=s[2];n.value=v[j];t.textContent=`${s[0]}: ${v[j]}`;n.oninput=()=>{v[j]=+n.value;t.textContent=`${s[0]}: ${v[j]}`;draw()};l.append(t,n);$('ctl').append(l)});
+$('q').textContent=d.q[0];$('opts').textContent='';$('fb').textContent='';
+const order=d.q[1].map((_,j)=>j);order.push(...order.splice(0,(i%3)));
+order.forEach(j=>btn('opts',d.q[1][j],()=>$('fb').textContent=j===d.q[2]?'✅ Correct!':'❌ Illa, innoru vaati try pannu.'));
+build3d();draw();try{history.replaceState(null,'','#'+d.id)}catch(e){}}
+function start(s){init3d();D.forEach((x,i)=>btn('nav',(D.indexOf(x)+1)+'. '+x.n,()=>show(i)));const i=Math.max(0,D.findIndex(x=>x.id===(s.id||location.hash.slice(1))));show(i,s.id?s.v:null);
+addEventListener('resize',draw);addEventListener('hashchange',()=>{const j=D.findIndex(x=>x.id===location.hash.slice(1));if(j>=0)show(j)})}
+window.claude?.hot?.snapshot(()=>({id:d.id,v}));
+window.claude?.hot?.ready?window.claude.hot.ready(s=>start(s||{})):start(window.claude?.hot?.data??{});
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
