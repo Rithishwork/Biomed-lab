@@ -1,97 +1,151 @@
 <!DOCTYPE html>
-<html lang="ta-Latn">
+<html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#00796b"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="description" content="Interactive biomedical equipment learning lab with 15 devices, 3D schematic views, signal flow, simulations and quizzes."><title>BioMed Equipment Lab | Pro</title>
-<meta name="claude:search" content="A Tanglish learning page for biomedical engineering students. Pick a medical device such as ECG, pulse oximeter or ventilator, step through its signal flow, move sliders on a live simulation and answer a quick question.">
-<style>
-:root{--bg:#f3f6f8;--card:#fff;--ink:#132530;--mute:#566975;--line:#d5dfe5;--ac:#00796b;--soft:#e0f2ef;--scr:#0d1b20;--tr:#4ee6a8}
-@media (prefers-color-scheme:dark){:root{--bg:#0f171b;--card:#18242a;--ink:#e8f1f4;--mute:#9bb0ba;--line:#2c3d45;--ac:#4cc7b5;--soft:#163b36}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-main{max-width:760px;margin:auto;padding:16px}h1{font-size:1.5rem;margin:0}h2{margin:0 0 4px;font-size:1.25rem}h3{margin:0 0 8px;font-size:1rem}
-p{margin:6px 0}.m{color:var(--mute)}
-button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left}
-button[aria-pressed=true]{background:var(--soft);border-color:var(--ac);font-weight:600}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071b20">
+<title>BioMed Equipment Lab PRO</title>
 
 <style>
-:root{color-scheme:dark}
-body{background:radial-gradient(ellipse at top,#153039 0%,var(--bg) 48%);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:980px;padding:18px 16px 42px}
-header.hero{padding:18px 16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,#123b3b,#18242a 70%);margin:8px 0 16px}
-.hero h1{font-size:clamp(1.55rem,5vw,2.15rem);letter-spacing:.2px}
-.hero .m{max-width:680px}
-.toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:14px 0}
-.toolbar input,.toolbar select{width:100%;min-width:0;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
-.toolbar button,.action{background:var(--ac);color:#061b1a;border:0;font-weight:700}
-#nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:9px;margin:12px 0 16px}
-#nav button{min-height:48px;transition:transform .15s,border-color .15s}
-#nav button:active{transform:scale(.98)}
-section{box-shadow:0 8px 24px #00000012}
-#v3{height:320px}
-#v3 canvas{height:320px!important;touch-action:pan-y}
-#cv{height:210px}
-.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:4px 9px;border-radius:999px;color:var(--mute);font-size:.8rem;margin:8px 5px 0 0}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-#parts button,#flow button{font-size:.92rem}
-#parts button[aria-pressed=true],#flow button[aria-pressed=true]{background:var(--soft);border-color:var(--ac)}
-#ctl label{display:block;margin:10px 0}
-#ctl label span{display:block;font-weight:600;margin-bottom:3px}
-#opts button{width:100%}
-.progress-wrap{height:7px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 14px}
-#progress{height:100%;width:0;background:var(--ac);transition:width .2s}
-.small-note{font-size:.82rem;color:var(--mute)}
-.empty{padding:14px;color:var(--mute);text-align:center}
-@media(max-width:520px){main{padding:12px 11px 32px}.toolbar{grid-template-columns:1fr}.toolbar button{width:100%;text-align:center}#nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#nav button{padding:9px;font-size:.9rem}#v3,#v3 canvas{height:260px!important}}
-</style>
-
-</head>
-<body>
-<main>
-<header class="hero">
-<h1>🩺 BioMed Equipment Lab <span class="badge">PRO LEARNING LAB</span></h1>
-<p class="m">Oru equipment select pannu → working principle purinjikko → 3D parts explore pannu → simulation-la values maathi paaru.</p>
-<span class="badge">15 Equipment</span><span class="badge">3D Schematic</span><span class="badge">Interactive Quiz</span>
-</header>
-<div class="toolbar">
-<input id="search" type="search" placeholder="🔎 Search equipment (ECG, MRI, ventilator...)">
-<button id="showAll" type="button">Show all</button>
-</div>
-<div class="small-note" id="navCount">15 equipment available</div>
-<style>#nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}</style>
-<div id="nav"></div>
-<section>
-<div class="section-head"><h2 id="name"></h2><div><span class="badge" id="deviceTag">DEVICE OVERVIEW</span> <button id="fav" type="button" aria-pressed="false">☆ Save</button></div></div>
-<p id="use" class="m"></p><p id="pr"></p>
-<div class="progress-wrap" aria-label="Learning progress"><div id="progress"></div></div>
-<p class="small-note" id="progressText">Learning progress: 0 / 15 equipment explored</p>
-</section>
-<style>#v3{width:100%;height:300px;background:var(--scr);border-radius:10px;touch-action:none;overflow:hidden}#v3 canvas{display:block;height:300px;background:none}#parts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#pinfo{background:var(--soft);border-radius:10px;padding:10px}.row{display:block;margin-top:8px}</style>
-<section><h3>3D view – ulla enna irukku?</h3><div id="v3" role="img" aria-label="Rotatable 3D schematic model of the selected device internals"></div>
-<p class="small-note">Tip: drag to rotate · tap a component to identify it · move the slider to separate the parts.</p>
-<label class="row">Parts-a pirichu paaru<input type="range" id="ex" min="0" max="100" value="0"></label>
-<label class="row"><input type="checkbox" id="cover"> Outer cover-a moodu</label>
-<div id="parts"></div><div id="pinfo"></div>
-<p class="m"><small>Drag panni rotate pannu, part-a tap pannu. Idhu puriya vekka oru schematic model; real machine-oda exact shape / layout illa.</small></p></section>
-<style>#flow{display:flex;flex-wrap:wrap;gap:6px}#detail{background:var(--soft);border-radius:10px;padding:10px;margin-top:10px}</style>
-<section><h3>Signal flow (ovvoru block-um click pannu)</h3><div id="flow"></div><div id="detail"></div></section>
-<style>canvas{width:100%;height:200px;background:var(--scr);border-radius:10px;display:block}input[type=range]{width:100%;accent-color:var(--ac)}#out{font-weight:600}</style>
-<section><div class="section-head"><h3>Interactive simulation</h3><button id="reset" type="button">↺ Reset values</button></div><canvas id="cv" role="img" aria-label="Device simulation graph"></canvas><p id="axis" class="m"></p><div id="ctl"></div><p id="out"></p><p class="m"><small>Idhu padikkaradhukku mattum oru simplified model. Real patient diagnosis-ku use panna koodadhu.</small></p></section>
-<style>#opts{display:grid;gap:8px}</style>
-<section><div class="section-head"><h3>Quick quiz</h3><span class="badge">Test your knowledge</span></div><p id="q"></p><div id="opts"></div><p id="fb" aria-live="polite" role="status"></p></section>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-// part: [name, info, shape b|c|s|t, size, position, colour, count, step]
-const M={
-ecg:[['Electrodes','Body signal edukkum (machine-ku veliya irukkum).','c',[.35,.15],[-4,-1,0],0xff6b6b,3,[0,.9,0]],['Amplifier board','Instrumentation amplifier: chinna signal-a perusaakkum.','b',[1.6,.2,1.8],[-1.7,-.8,0],0x2e9e5b],['Filter + ADC board','Noise neekki digital-a maathum.','b',[1.6,.2,1.8],[.3,-.8,0],0x3f7fd9],['Battery','Backup power.','b',[1.2,1,1.8],[2.1,-.6,0],0xe0a82e],['Screen','Waveform kaatum.','b',[2.8,1.6,.15],[-.6,.6,-1],0x4ee6a8],['Printer roll','ECG paper.','c',[.5,1.4],[2,.8,0],0xeeeeee]],
-spo2:[['Red + IR LEDs','Finger-kku mela irundhu light anuppum.','s',[.3],[-.5,1.1,0],0xff4444,2,[1,0,0]],['Finger','Light idhu vazhiya pogum.','c',[.65,4.5],[0,0,0],0xe8b08c],['Photodiode','Keezha vandha light-a sense pannum.','b',[1,.25,.8],[0,-1,0],0x8866dd],['Circuit board','Signal process panni SpO2 calculate pannum.','b',[2.4,.15,1.6],[1,-1.45,0],0x2e9e5b],['Display','SpO2 and pulse kaatum.','b',[1.8,.15,1.1],[1,1.5,0],0x4ee6a8]],
-nibp:[['Cuff','Arm-a suthi irukkum bladder.','t',[1,.4],[-3.6,0,0],0x3f7fd9],['Air pump','Cuff-a inflate pannum.','c',[.6,1.4],[-1.3,-.4,0],0xe0a82e],['Valve','Air-a mella release pannum.','b',[.8,.8,.8],[.2,-.6,.7],0xff6b6b],['Pressure sensor','Oscillations-a sense pannum.','b',[.6,.4,.6],[.3,-.7,-.7],0x8866dd],['Microcontroller board','Systolic / diastolic calculate pannum.','b',[1.8,.2,2],[1.8,-.9,0],0x2e9e5b],['Display','Reading kaatum.','b',[2.4,1.4,.15],[.8,.7,-1],0x4ee6a8]],
-defib:[['Battery','Power source.','b',[1.3,1.4,1.8],[-2,-.5,0],0xe0a82e],['HV charger','Voltage-a step up pannum.','b',[1.1,.8,1.4],[-.5,-.8,0],0x3f7fd9],['Capacitor','Energy store pannum periya cylinder.','c',[.7,2],[1,-.2,0],0xbbbbcc],['Switching board','Biphasic discharge control.','b',[1,.2,1.8],[2.3,-.9,0],0x2e9e5b],['Screen','ECG rhythm kaatum.','b',[2.2,1.1,.15],[0,.9,-1],0x4ee6a8],['Paddles','Chest-la vekkardhu.','c',[.55,.4],[-.8,-2.4,1],0xff6b6b,2,[1.8,0,0]]],
-vent:[['Gas inlet / O2 mixer','Air + oxygen mix pannum.','c',[.45,1.6],[-2.2,-.2,0],0x3f7fd9],['Inspiratory valve','Flow control.','b',[.8,.8,.8],[-.9,-.6,0],0xff6b6b],['Humidifier','Gas-ku eerappadham serkkum.','c',[.6,1],[.5,-.7,.5],0x66ccee],['Flow + pressure sensors','Breath-a monitor pannum.','b',[.6,.4,.6],[.5,.4,-.3],0x8866dd],['Exhalation valve + PEEP','Breath out control.','b',[.8,.8,.8],[1.9,-.6,0],0xe0a82e],['Control screen','Settings and waveforms.','b',[2.6,1.4,.15],[.2,1.6,-.8],0x4ee6a8],['Patient tubes','Patient-kku pogum / varum.','c',[.18,3],[.5,-2.2,0],0xdddddd,2,[1,0,0]]],
+:root{
+ --bg:#071419;
+ --card:#11242b;
+ --card2:#172e36;
+ --text:#e9f5f5;
+ --muted:#91aeb7;
+ --accent:#43dbc0;
+ --blue:#5d9eff;
+ --border:#29414a;
+ --green:#42d99c;
+ --red:#ff7373;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font-family:Arial,sans-serif;
+ line-height:1.6;
+}
+header{
+ padding:22px 17px;
+ background:linear-gradient(135deg,#075c59,#102b39);
+ border-bottom:1px solid var(--border);
+}
+header h1{margin:0;font-size:25px}
+header p{color:#b7d7d9;margin:5px 0}
+main{max-width:850px;margin:auto;padding:15px}
+.card{
+ background:var(--card);
+ border:1px solid var(--border);
+ border-radius:17px;
+ padding:17px;
+ margin:15px 0;
+}
+h2{font-size:21px;margin:0 0 8px}
+h3{font-size:16px;margin:0 0 12px}
+.small{color:var(--muted);font-size:14px}
+button{
+ background:var(--card2);
+ border:1px solid var(--border);
+ color:var(--text);
+ border-radius:11px;
+ padding:11px 13px;
+ font-size:14px;
+ cursor:pointer;
+}
+button:active{transform:scale(.97)}
+button.active{
+ background:#07594f;
+ border-color:var(--accent);
+ color:white;
+}
+button:focus-visible,input:focus-visible{
+ outline:2px solid var(--accent);
+ outline-offset:3px;
+}
+#nav{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px;
+}
+.equipment{
+ min-height:65px;
+ text-align:left;
+ font-weight:600;
+}
+#visual{
+ background:#06151a;
+ border-radius:13px;
+ overflow:hidden;
+ position:relative;
+}
+canvas{
+ width:100%;
+ display:block;
+}
+#model{
+ height:300px;
+ touch-action:pan-y;
+}
+#graph{height:190px}
+.range{width:100%;accent-color:var(--accent)}
+.parts{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:12px 0;
+}
+.info{
+ background:#0c3332;
+ border-left:4px solid var(--accent);
+ padding:13px;
+ border-radius:8px;
+ margin-top:12px;
+}
+.flow{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:8px;
+}
+.flow button{flex:1;min-width:105px;text-align:center}
+.arrow{color:var(--accent);font-weight:bold}
+.control{
+ background:var(--card2);
+ padding:12px;
+ border-radius:10px;
+ margin:10px 0;
+}
+.control label{
+ display:flex;
+ justify-content:space-between;
+ font-size:14px;
+}
+#output{
+ color:var(--green);
+ font-weight:bold;
+ font-size:17px;
+}
+#options{display:grid;gap:9px}
+#options button{text-align:left}
+footer{
+ text-align:center;
+ color:var(--muted);
+ padding:25px;
+ font-size:13px;
+}
+.badge{
+ display:inline-block;
+ background:#07594f;
+ color:#b7fff0;
+ border-radius:20px;
+ padding:3px 10px;
+ font-size:12px;
+ margin-bottom:8px;
+}
+@media(min-width:600px){
+ #nav{grid-template-columns:repeat(3,1,2,[1,0,0]]],
 pump:[['Fluid bag','Drug / saline.','b',[1.3,1.8,.6],[-1.6,2.8,0],0x66ccee],['IV tube','Fluid pogum vazhi.','c',[.1,4.5],[-1.6,-.4,.6],0xdddddd],['Peristaltic fingers','Tube-a sequence-a amukkum.','b',[.6,.25,.6],[-1.1,-.9,.6],0xff6b6b,5,[0,.4,0]],['Motor','Fingers-a ottum.','c',[.6,1.2],[.3,0,-.2],0xe0a82e],['Control board','Rate set, alarm control.','b',[1.5,.2,1.6],[1.7,-1,0],0x2e9e5b],['Display','mL/hour kaatum.','b',[2,1,.15],[1,.9,.9],0x4ee6a8]],
 us:[['Piezoelectric crystals','Probe-kulla irukkum; sound anuppi echo vaangum.','b',[.18,.5,.5],[-3.6,-1.8,0],0xffd166,6,[.25,0,0]],['Probe handle + cable','Crystals-a hold pannum.','c',[.45,2],[-3,-.5,0],0xbbbbcc],['Pulser / receiver board','Pulse anuppum, echo amplify pannum.','b',[1.6,.2,1.8],[-.8,-.9,0],0x2e9e5b],['Processor','Scan conversion.','b',[1.4,.5,1.4],[1.1,-.7,0],0x3f7fd9],['Monitor','B-mode image.','b',[2.6,1.7,.15],[.4,1,-.8],0x4ee6a8]],
 xray:[['Cathode filament','Electrons vidum.','c',[.35,.7],[-1.6,1.5,0],0xff6b6b],['Rotating anode','Tungsten disc; electrons modhi X-ray varum.','c',[.8,.25],[.3,1.5,0],0xbbbbcc],['HV generator','Kilovolt supply.','b',[1.4,1.4,1.4],[2.6,1.3,0],0xe0a82e],['Collimator','Lead shutters; beam area limit.','b',[.7,.25,1.4],[-.15,.2,0],0x777799,2,[1.2,0,0]],['Patient','Bones adhigam absorb pannum.','c',[.55,3],[.45,-1,0],0xe8b08c],['Detector','Image capture pannum.','b',[3.5,.2,2.4],[.4,-2.2,0],0x4ee6a8]]};
